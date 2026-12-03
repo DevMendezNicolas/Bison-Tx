@@ -31,3 +31,32 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Secretos, Variables de Entorno y Configuracion Local ###
+.env
+.env.*
+!.env.example
+src/main/resources/application-local.properties
+src/main/resources/application-*.local.properties
+
+### Certificados, Llaves y Credenciales ###
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.crt
+
+### Backups, Dumps SQL y Logs ###
+*.sql
+*.dump
+*.bak
+*.log
+logs/
+
+### Sistema Operativo ###
+.DS_Store
+Thumbs.db
+desktop.ini
+

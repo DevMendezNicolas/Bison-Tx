@@ -1,4 +1,4 @@
-package com.parcial.ing;
+package com.bisontx;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;

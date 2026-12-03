@@ -1,0 +1,57 @@
+#!/bin/sh
+# Hook pre-commit de Bison-tx: previene exposición accidental de secretos en repo público.
+
+set -eu
+
+STAGED_FILES=$(git diff --cached --name-only --diff-filter=ACM)
+if [ -z "$STAGED_FILES" ]; then
+  exit 0
+fi
+
+# 1. Bloquear archivos prohibidos por nombre o extensión
+for FILE in $STAGED_FILES; do
+  case "$FILE" in
+    .env|.env.*)
+      if [ "$FILE" != ".env.example" ]; then
+        echo "[BLOQUEADO] Intento de commitear archivo de entorno: $FILE"
+        echo "Usa '.env.example' con placeholders. Quita el archivo con: git reset HEAD \"$FILE\""
+        exit 1
+      fi
+      ;;
+    src/main/resources/application-local.properties|src/main/resources/application-*.local.properties)
+      echo "[BLOQUEADO] Archivo de configuración local no permitido en Git: $FILE"
+      exit 1
+      ;;
+    *.pem|*.key|*.p12|*.pfx|*.jks|*.keystore|*.sql|*.dump|*.bak)
+      echo "[BLOQUEADO] Archivo sensible o dump prohibido en repositorio público: $FILE"
+      exit 1
+      ;;
+  esac
+done
+
+# 2. Inspeccionar líneas agregadas buscando secretos hardcodeados o tokens
+for FILE in $STAGED_FILES; do
+  case "$FILE" in
+    .env.example|AGENTS.md|.githooks/pre-commit)
+      continue
+      ;;
+  esac
+
+  ADDED_LINES=$(git diff --cached -U0 -- "$FILE" | grep -E '^\+[^+]' || true)
+  if [ -z "$ADDED_LINES" ]; then
+    continue
+  fi
+
+  if printf '%s\n' "$ADDED_LINES" | grep -Eq 'BEGIN (RSA |EC |OPENSSH |PGP )?PRIVATE KEY|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}'; then
+    echo "[BLOQUEADO] Posible clave privada o token detectado en: $FILE"
+    exit 1
+  fi
+
+  if printf '%s\n' "$ADDED_LINES" | grep -Eq '(^|[^${])(JWT_SECRET|MYSQL_PASSWORD|MYSQL_ROOT_PASSWORD|SEED_ADMIN_PASSWORD|spring\.datasource\.password|app\.jwt\.secret|app\.seed\.super-admin\.password)[[:space:]]*[:=][[:space:]]*["'\'']?[^${[:space:]"'\'']'; then
+    echo "[BLOQUEADO] Posible secreto literal hardcodeado en: $FILE"
+    echo "Usa referencias \${VARIABLE} hacia .env en lugar de valores literales."
+    exit 1
+  fi
+done
+
+exit 0
