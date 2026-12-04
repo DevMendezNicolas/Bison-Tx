@@ -19,6 +19,7 @@ Este documento establece las convenciones técnicas, arquitectónicas, de seguri
   - `org.thymeleaf.extras:thymeleaf-extras-springsecurity6`
   - `nz.net.ultraq.thymeleaf:thymeleaf-layout-dialect` (`3.4.0`)
   - `io.jsonwebtoken:jjwt-api`, `io.jsonwebtoken:jjwt-impl`, `io.jsonwebtoken:jjwt-jackson` (`0.12.6`)
+  - `org.springframework.boot:spring-boot-starter-flyway`, `org.flywaydb:flyway-mysql` (gestionadas por el BOM de Spring Boot `4.2.0`)
 
 ### Prohibiciones Técnicas de Proyecto
 - **No incorporar nuevas dependencias al `pom.xml`** sin auditoría técnica y aprobación explícita previa del propietario.
@@ -74,7 +75,7 @@ Dentro de cada módulo funcional (`complejo`, `usuario`, `cliente`, `deporte`, `
    - Definir en `common/` la superclase `@MappedSuperclass` `EntidadAuditable` con `@EntityListeners(AuditingEntityListener.class)` (`@CreatedDate`, `@LastModifiedDate`, `@CreatedBy`, `@LastModifiedBy`).
    - Configurar `AuditorAware<String>` en `config/` obteniendo el usuario autenticado desde el `SecurityContextHolder` (con respaldo `"SISTEMA"` para el seed inicial).
    - Aplicar `@Version` (bloqueo optimista) en entidades mutables críticas (`Turno`, `Cupon`, `SesionCaja`) para detectar ediciones concurrentes entre operadores.
-5. **Nulabilidad:** El proyecto tiene análisis estático de nulos habilitado en JDT (`org.springframework.lang.Nullable` / `NonNull`). Anotar parámetros y retornos opcionales con `@Nullable` y evitar referencias nulas no controladas.
+5. **Nulabilidad:** El proyecto tiene análisis estático de nulos habilitado en JDT usando **JSpecify** (`org.jspecify.annotations.Nullable` / `NonNull` / `NullMarked`, estándar nativo de Spring Boot 4 / Spring Framework 7). Anotar parámetros y retornos opcionales con `@Nullable` y evitar referencias nulas no controladas.
 6. **Idioma:** Nombres de clases, métodos, variables, tablas/columnas SQL, validaciones y textos de interfaz en **español claro y consistente**.
 
 ---
@@ -84,7 +85,8 @@ Dentro de cada módulo funcional (`complejo`, `usuario`, `cliente`, `deporte`, `
 - **Motor:** MySQL 8.4 ejecutándose en contenedor Docker (`docker-compose.yml` en la raíz del proyecto).
 - **Base de datos:** `BsTx` (cotejamiento `utf8mb4_unicode_ci`, zona horaria `America/Argentina/Buenos_Aires`).
 - **Administración:** Puerto `3306` expuesto localmente para conexión directa desde **MySQL Workbench**.
-- **Esquema e Integridad física:** Se mantiene `spring.jpa.hibernate.ddl-auto=update` en desarrollo; toda restricción de unicidad e índice de consulta del negocio debe declararse explícitamente en las entidades con `@UniqueConstraint` (`uk_*`) e `@Index` (`idx_*`) y validarse previamente en la capa de servicio.
+- **Migraciones versionadas (Flyway) y validación estricta:** Toda evolución del esquema se gestiona exclusivamente mediante migraciones SQL incrementales en `src/main/resources/db/migration/` con formato `V<N>__<descripcion>.sql` (ej. `V1__crear_tabla_usuarios.sql`), manteniendo `spring.jpa.hibernate.ddl-auto=validate` y `spring.flyway.baseline-on-migrate=true`. **Nunca editar ni reescribir una migración `V*` ya aplicada**: para modificar tablas o columnas existentes, crear siempre una nueva migración incremental.
+- **Integridad física:** Declarar explícitamente en las entidades `@UniqueConstraint` (`uk_*`) e `@Index` (`idx_*`) en correspondencia exacta con los scripts de Flyway, además de validar duplicados previamente en la capa de servicio.
 - **Borrado lógico:** No eliminar físicamente registros con historial operativo o financiero (`Usuario`, `Cliente`, `Cancha`, `Deporte`, `Turno`, `Pago`, `Cupon`, `SesionCaja`); utilizar bandera `activo` o estados de cancelación.
 
 ---
@@ -93,6 +95,7 @@ Dentro de cada módulo funcional (`complejo`, `usuario`, `cliente`, `deporte`, `
 
 1. **Autenticación basada en JWT + Claims vía Cookie `HttpOnly`:**
    - Al iniciar sesión, generar un JWT firmado (`HS256`) y enviarlo en una cookie `HttpOnly`, `SameSite=Strict` (`Secure` configurable mediante `app.jwt.cookie-secure`). Nunca almacenar tokens en `localStorage` ni `sessionStorage`.
+   - Si el operador marca **"Recuérdame"** en el login, extender la vigencia del JWT y de la cookie `HttpOnly` (por defecto `8 h` estándar vs `7 días` con "Recuérdame").
    - Claims obligatorios en el payload del JWT: `sub` (email/username), `userId`, `rol`, `nombre`, `tokenVersion`.
    - Un filtro `OncePerRequestFilter` extrae y valida el token de la cookie en cada petición SSR, comprobando que el usuario siga `activo` y que el `tokenVersion` coincida con el valor persistido en `Usuario` (incrementar `tokenVersion` al desactivar un empleado, cambiar su rol o cerrar sesión invalida el token al instante).
 2. **Protección CSRF y Contrato con HTMX:**
@@ -102,7 +105,7 @@ Dentro de cada módulo funcional (`complejo`, `usuario`, `cliente`, `deporte`, `
    - Si una petición `GET` con header `HX-Request: true` recibe un `401` (sesión expirada/inválida), responder con el header `HX-Redirect: /login` para evitar inyectar la pantalla de login dentro de un fragmento.
 3. **Contraseñas y Seed Inicial:**
    - Almacenar exclusivamente hashes generados con `BCryptPasswordEncoder`.
-   - Incluir en `config/` un inicializador idempotente (`ApplicationRunner`) que cree el `SUPER_ADMIN` y el registro único `ConfiguracionComplejo` iniciales (si no existen) usando propiedades configurables por variables de entorno.
+   - Mantener un único seeder de núcleo en Java (`SeedInicialConfig` en `config/` como `@Component` que implementa `ApplicationRunner` con `@Transactional` en `run(...)`), estrictamente idempotente, para crear únicamente el `SUPER_ADMIN` inicial (leyendo credenciales desde `.env`) y el registro singleton `ConfiguracionComplejo` si aún no existen. No cargar datos ficticios/demo de forma automática ni guardar contraseñas en migraciones SQL.
 4. **Control de Acceso por Roles (`@EnableMethodSecurity` + `@PreAuthorize`):**
    - `SUPER_ADMIN`: Acceso irrestricto. Único rol autorizado para editar datos sensibles y políticas del complejo, administrar `AliasPago`, gestionar empleados y roles, crear/editar canchas, bloqueos, horarios y `CanchaDeporte`, y crear/desactivar cupones.
    - `ENCARGADO`: Operación diaria completa de turnos (individuales y recurrentes), gestión de clientes, cobro de señas/saldos, aplicación de cupones vigentes, cancelaciones con reembolso/contra-asiento, apertura/cierre de `SesionCaja` y consulta de caja diaria. Sin acceso a configuración sensible del complejo, alias bancarios ni gestión de usuarios.
@@ -162,9 +165,24 @@ Dentro de cada módulo funcional (`complejo`, `usuario`, `cliente`, `deporte`, `
   - **Motion o GSAP** y **Lucide Icons** (vía CDN unpkg/jsdelivr).
 
 ### Estructura de Navegación y Disposición
-1. **Navbar superior:** Barra fija con acciones críticas globales (acceso a Inicio/Tablero, indicador de usuario, estado de caja y rol activo, botón de Cerrar Sesión).
-2. **Sidebar lateral:** Navegación principal entre módulos del sistema (Turnos, Clientes, Canchas, Deportes, Caja/Pagos, Cupones y Configuración/Usuarios según permisos del rol).
+1. **Navbar superior:** Barra fija con acciones críticas globales (botón de menú para abrir Sidebar en mobile/tablet, acceso a Inicio/Tablero, indicador de usuario, estado de caja y rol activo, botón de Cerrar Sesión).
+2. **Sidebar lateral:** Navegación principal entre módulos del sistema (Turnos, Clientes, Canchas, Deportes, Caja/Pagos, Cupones y Configuración/Usuarios según permisos del rol). Fijo en desktop (`lg+`) y *off-canvas* deslizable en mobile/tablet.
 3. **Menús / paneles laterales deslizables (*slide-over drawers*):** Permitidos para acciones operativas rápidas sin abandonar el contexto actual (por ejemplo, crear o editar un turno desde la vista de agenda, buscar/crear cliente o registrar un cobro parcial).
+
+### Diseño Responsive Obligatorio (Mobile, Tablet y Desktop)
+Toda vista, fragmento HTMX y componente nuevo debe diseñarse con enfoque **Mobile-First** usando los breakpoints estándar de Tailwind (`sm: 640px`, `md: 768px`, `lg: 1024px`, `xl: 1280px`), garantizando usabilidad real en las tres plataformas sin scroll horizontal accidental (`overflow-x-hidden` en el contenedor raíz):
+1. **Mobile (`< 768px`, base / `sm`):**
+   - Sidebar oculto por defecto y accesible como menú lateral deslizable (*off-canvas*) desde el Navbar superior.
+   - *Slide-over drawers* ocupando el `100%` de ancho (`w-full`).
+   - Grids en `1` columna y formularios apilados verticalmente.
+   - **Tablas operativas transformadas en tarjetas apiladas** con borde lateral izquierdo de `4px` según estado (reservando `overflow-x-auto` únicamente para grillas horarias/calendarios).
+   - Áreas táctiles mínimas de `44px × 44px` (`min-h-[44px]`) en botones, inputs y enlaces interactivos.
+2. **Tablet (`768px – 1023px`, `md`):**
+   - Sidebar en modo *off-canvas* desde el Navbar superior; grids de `2` columnas y *drawers* con ancho máximo controlado (`max-w-md` / `max-w-lg`).
+   - Listados en tarjetas de `2` columnas o tablas compactas con `overflow-x-auto` según densidad de datos.
+3. **Desktop (`>= 1024px`, `lg+`):**
+   - Sidebar fijo lateral (`w-64`), Navbar superior fijo, área de trabajo fluida y *drawers* laterales de `420px–520px`.
+   - Grids de `3` a `4` columnas y pantallas divididas (*split-screen*, como `/login`, ocultando el panel visual secundario en mobile/tablet).
 
 ### Paleta de Colores Obligatoria (Uso Estricto)
 No utilizar colores fuera de esta paleta:
@@ -198,7 +216,7 @@ Este repositorio es **público en GitHub**. Todo desarrollador o agente debe gar
 3. **Plantilla versionada (`.env.example`):**
    - Toda nueva variable de entorno incorporada al proyecto debe documentarse en `.env.example` usando exclusivamente *placeholders* descriptivos (nunca valores reales).
 4. **Higiene de `.gitignore`:**
-   - Mantener bloqueados `.env`, `.env.*` (excepto `!.env.example`), `application-local.properties`, `application-*.local.properties`, llaves/certificados (`*.pem`, `*.key`, `*.p12`, `*.pfx`, `*.jks`, `*.keystore`), volcados SQL (`*.sql`, `*.dump`, `*.bak`), logs (`*.log`, `logs/`) y archivos locales de IDE/SO.
+   - Mantener bloqueados `.env`, `.env.*` (excepto `!.env.example`), `application-local.properties`, `application-*.local.properties`, llaves/certificados (`*.pem`, `*.key`, `*.p12`, `*.pfx`, `*.jks`, `*.keystore`), volcados SQL (`*.sql`, manteniendo la excepción exclusiva `!src/main/resources/db/migration/**/*.sql` para migraciones Flyway revisadas), `*.dump`, `*.bak`, logs (`*.log`, `logs/`) y archivos locales de IDE/SO.
 
 ### Modelo de Ramas y Convenciones de Commits
 1. **Ramas principales:**
