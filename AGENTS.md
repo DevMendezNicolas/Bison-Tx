@@ -103,8 +103,10 @@ Dentro de cada módulo funcional (`complejo`, `usuario`, `cliente`, `deporte`, `
    - **HTMX se utiliza exclusivamente para peticiones `GET` de solo lectura** (paginación, filtros dinámicos, autocompletado de clientes, cálculo en vivo de tarifas/cupones y carga de contenido en *drawers*).
    - **Todas las mutaciones (`POST`, `PUT`, `DELETE`) se envían mediante formularios Thymeleaf tradicionales (`th:action`)** con token CSRF automático y patrón **Post-Redirect-Get (PRG)** usando `RedirectAttributes` para mostrar el banner de resultado.
    - Si una petición `GET` con header `HX-Request: true` recibe un `401` (sesión expirada/inválida), responder con el header `HX-Redirect: /login` para evitar inyectar la pantalla de login dentro de un fragmento.
-3. **Contraseñas y Seed Inicial:**
+3. **Contraseñas, Tokens de Recuperación y Seed Inicial:**
    - Almacenar exclusivamente hashes generados con `BCryptPasswordEncoder`.
+   - `Usuario` mantiene un único rol jerárquico (`RolUsuario` en `usuarios`, sin tabla pivot N:M), incorporando `nombre`, `apellido`, `email`, `documento`, `telefono`, `debeCambiarPassword`, `tokenVersion` y `ultimoAcceso`. Si `debeCambiarPassword == true`, `CambioPasswordObligatorioInterceptor` redirige toda navegación protegida hacia `/cambiar-password`.
+   - Los enlaces de activación o recuperación (`tokens_recuperacion_password` / `TokenRecuperacionPassword`, tipos `ACTIVACION` y `RESET_PASSWORD`) guardan **únicamente el hash SHA-256** del token, con expiración de 30 minutos y un solo uso (`/restablecer-password`).
    - Mantener un único seeder de núcleo en Java (`SeedInicialConfig` en `config/` como `@Component` que implementa `ApplicationRunner` con `@Transactional` en `run(...)`), estrictamente idempotente, para crear únicamente el `SUPER_ADMIN` inicial (leyendo credenciales desde `.env`) y el registro singleton `ConfiguracionComplejo` si aún no existen. No cargar datos ficticios/demo de forma automática ni guardar contraseñas en migraciones SQL.
 4. **Control de Acceso por Roles (`@EnableMethodSecurity` + `@PreAuthorize`):**
    - `SUPER_ADMIN`: Acceso irrestricto. Único rol autorizado para editar datos sensibles y políticas del complejo, administrar `AliasPago`, gestionar empleados y roles, crear/editar canchas, bloqueos, horarios y `CanchaDeporte`, y crear/desactivar cupones.
@@ -116,7 +118,7 @@ Dentro de cada módulo funcional (`complejo`, `usuario`, `cliente`, `deporte`, `
 ## 5. Reglas de Negocio Invariantes
 
 1. **Configuración única del complejo (`ConfiguracionComplejo`) y múltiples alias (`AliasPago`):**
-   - Existe un único registro maestro con los datos institucionales del complejo deportivo y políticas operativas por defecto (`porcentajeSenaSugerido`, `toleranciaNoShowMinutos`), editable solo por `SUPER_ADMIN`, vinculado a uno o varios `AliasPago` activos para recibir transferencias.
+   - Existe un único registro maestro singleton en `configuracion_complejo` (sin FK `complejo_id` en `usuarios`, `canchas` ni `turnos` por tratarse de un complejo único) con datos institucionales/fiscales (`nombre`, `razonSocial`, `cuit`, `direccion`, `telefono`, `emailContacto`, `logoRuta`) y políticas operativas (`porcentajeSenaSugerido`, `toleranciaNoShowMinutos`, `horasAnticipacionCancelacion`, `politicasCancelacion`), editable solo por `SUPER_ADMIN` y vinculado en `1:N` con `alias_pago` (`AliasPago` activos para recibir transferencias).
 2. **Padrón de Clientes (`Cliente`):**
    - Toda reserva se vincula a un `Cliente` (`nombre`, `telefono` obligatorio, `email` opcional, `dni` opcional único cuando se informa, observaciones y bandera `activo`).
    - El *drawer* de reserva debe permitir buscar/autocompletar clientes existentes (vía HTMX `GET`) o crear uno nuevo de forma rápida sin abandonar el flujo de reserva.

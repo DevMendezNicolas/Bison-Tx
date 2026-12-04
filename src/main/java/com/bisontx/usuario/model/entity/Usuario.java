@@ -12,6 +12,7 @@ import jakarta.persistence.Index;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import jakarta.persistence.Version;
+import java.time.LocalDateTime;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 import org.jspecify.annotations.Nullable;
@@ -36,12 +37,19 @@ public class Usuario extends EntidadAuditable {
 	@Column(name = "nombre", nullable = false, length = 100)
 	private String nombre;
 
+	@Column(name = "apellido", nullable = false, length = 100)
+	private String apellido = "";
+
 	@Column(name = "email", nullable = false, length = 120)
 	private String email;
 
 	@Nullable
 	@Column(name = "documento", length = 20)
 	private String documento;
+
+	@Nullable
+	@Column(name = "telefono", length = 30)
+	private String telefono;
 
 	@Column(name = "password_hash", nullable = false, length = 100)
 	private String passwordHash;
@@ -54,8 +62,15 @@ public class Usuario extends EntidadAuditable {
 	@Column(name = "activo", nullable = false)
 	private boolean activo = true;
 
+	@Column(name = "debe_cambiar_password", nullable = false)
+	private boolean debeCambiarPassword = false;
+
 	@Column(name = "token_version", nullable = false)
 	private long tokenVersion = 1L;
+
+	@Nullable
+	@Column(name = "ultimo_acceso")
+	private LocalDateTime ultimoAcceso;
 
 	@Version
 	@Column(name = "version", nullable = false)
@@ -64,13 +79,25 @@ public class Usuario extends EntidadAuditable {
 	protected Usuario() {
 	}
 
-	public Usuario(String nombre, String email, @Nullable String documento, String passwordHash, RolUsuario rol) {
+	public Usuario(
+		String nombre,
+		String apellido,
+		String email,
+		@Nullable String documento,
+		@Nullable String telefono,
+		String passwordHash,
+		RolUsuario rol,
+		boolean debeCambiarPassword
+	) {
 		this.nombre = nombre;
+		this.apellido = apellido;
 		this.email = email.trim().toLowerCase();
 		this.documento = documento;
+		this.telefono = telefono;
 		this.passwordHash = passwordHash;
 		this.rol = rol;
 		this.activo = true;
+		this.debeCambiarPassword = debeCambiarPassword;
 		this.tokenVersion = 1L;
 	}
 
@@ -84,6 +111,21 @@ public class Usuario extends EntidadAuditable {
 
 	public void setNombre(String nombre) {
 		this.nombre = nombre;
+	}
+
+	public String getApellido() {
+		return apellido;
+	}
+
+	public void setApellido(String apellido) {
+		this.apellido = apellido;
+	}
+
+	public String getNombreCompleto() {
+		if (apellido == null || apellido.isBlank()) {
+			return nombre;
+		}
+		return nombre + " " + apellido;
 	}
 
 	public String getEmail() {
@@ -101,6 +143,15 @@ public class Usuario extends EntidadAuditable {
 
 	public void setDocumento(@Nullable String documento) {
 		this.documento = documento;
+	}
+
+	@Nullable
+	public String getTelefono() {
+		return telefono;
+	}
+
+	public void setTelefono(@Nullable String telefono) {
+		this.telefono = telefono;
 	}
 
 	public String getPasswordHash() {
@@ -127,12 +178,29 @@ public class Usuario extends EntidadAuditable {
 		this.activo = activo;
 	}
 
+	public boolean isDebeCambiarPassword() {
+		return debeCambiarPassword;
+	}
+
+	public void setDebeCambiarPassword(boolean debeCambiarPassword) {
+		this.debeCambiarPassword = debeCambiarPassword;
+	}
+
 	public long getTokenVersion() {
 		return tokenVersion;
 	}
 
 	public void incrementarTokenVersion() {
 		this.tokenVersion++;
+	}
+
+	@Nullable
+	public LocalDateTime getUltimoAcceso() {
+		return ultimoAcceso;
+	}
+
+	public void setUltimoAcceso(@Nullable LocalDateTime ultimoAcceso) {
+		this.ultimoAcceso = ultimoAcceso;
 	}
 
 	public long getVersion() {

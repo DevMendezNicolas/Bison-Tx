@@ -3,6 +3,8 @@ package com.bisontx.security;
 import com.bisontx.usuario.repository.UsuarioRepository;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
+import java.time.LocalDateTime;
+import org.jspecify.annotations.Nullable;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -42,17 +44,17 @@ public class LoginController {
 	}
 
 	@GetMapping("/")
-	public String raiz(@AuthenticationPrincipal CustomUserDetails usuarioActual) {
+	public String raiz(@AuthenticationPrincipal @Nullable CustomUserDetails usuarioActual) {
 		if (usuarioActual != null) {
-			return "redirect:/inicio";
+			return usuarioActual.isDebeCambiarPassword() ? "redirect:/cambiar-password" : "redirect:/inicio";
 		}
 		return "redirect:/login";
 	}
 
 	@GetMapping("/login")
 	public String mostrarLogin(
-		@RequestParam(name = "expirada", required = false) String expirada,
-		@RequestParam(name = "logout", required = false) String logout,
+		@RequestParam(name = "expirada", required = false) @Nullable String expirada,
+		@RequestParam(name = "logout", required = false) @Nullable String logout,
 		Model model
 	) {
 		Authentication auth = SecurityContextHolder.getContext().getAuthentication();
@@ -92,12 +94,27 @@ public class LoginController {
 				new UsernamePasswordAuthenticationToken(loginForm.email().trim().toLowerCase(), loginForm.password())
 			);
 			CustomUserDetails userDetails = (CustomUserDetails) authentication.getPrincipal();
+
+			usuarioRepository.findById(userDetails.getId()).ifPresent(usuario -> {
+				usuario.setUltimoAcceso(LocalDateTime.now());
+				usuarioRepository.save(usuario);
+			});
+
 			String token = jwtProvider.generarToken(userDetails, loginForm.recordarme());
 			long duracionSegundos = jwtProvider.obtenerDuracionSegundos(loginForm.recordarme());
 			jwtCookieService.adjuntarCookie(response, token, duracionSegundos);
 
+			if (userDetails.isDebeCambiarPassword()) {
+				redirectAttributes.addFlashAttribute("bannerTipo", "aviso");
+				redirectAttributes.addFlashAttribute(
+					"bannerMensaje",
+					"Por seguridad debés actualizar tu contraseña antes de continuar."
+				);
+				return "redirect:/cambiar-password";
+			}
+
 			redirectAttributes.addFlashAttribute("bannerTipo", "exito");
-			redirectAttributes.addFlashAttribute("bannerMensaje", "Bienvenido, " + userDetails.getNombre() + ".");
+			redirectAttributes.addFlashAttribute("bannerMensaje", "Bienvenido, " + userDetails.getNombreCompleto() + ".");
 			return "redirect:/inicio";
 		} catch (DisabledException | LockedException ex) {
 			model.addAttribute("loginForm", new LoginForm(loginForm.email(), "", loginForm.recordarme()));
@@ -114,7 +131,7 @@ public class LoginController {
 
 	@PostMapping("/cerrar-sesion")
 	public String cerrarSesion(
-		@AuthenticationPrincipal CustomUserDetails usuarioActual,
+		@AuthenticationPrincipal @Nullable CustomUserDetails usuarioActual,
 		HttpServletResponse response
 	) {
 		if (usuarioActual != null) {

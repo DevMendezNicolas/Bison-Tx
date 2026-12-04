@@ -50,7 +50,7 @@
 
         <div class="flex items-center gap-3 sm:gap-5">
             <div th:if="${usuarioActual != null}" class="hidden sm:flex flex-col items-end text-right leading-tight">
-                <span class="text-sm font-medium text-[#faf9fd]" th:text="${usuarioActual.nombre}">Operador</span>
+                <span class="text-sm font-medium text-[#faf9fd]" th:text="${usuarioActual.nombreCompleto}">Operador</span>
                 <span class="text-xs text-[#fcf2be]" th:text="'• ' + ${usuarioActual.rol.etiqueta}">• Rol</span>
             </div>
 
@@ -118,6 +118,11 @@
                         </span>
                         <span class="text-xs text-[#fcf2be]/70">Pronto</span>
                     </span>
+                    <a th:href="@{/cambiar-password}"
+                       class="flex min-h-[44px] items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-[#faf9fd] hover:bg-[#878f3c]/25">
+                        <i data-lucide="key-round" class="h-4 w-4 text-[#fcf2be]"></i>
+                        <span>Mi Contraseña</span>
+                    </a>
                 </nav>
             </div>
 

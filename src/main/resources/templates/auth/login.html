@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -26,195 +27,174 @@
     <script src="https://unpkg.com/lucide@0.474.0/dist/umd/lucide.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js" defer></script>
 </head>
+
 <body class="min-h-screen overflow-x-hidden bg-[#faf9fd] text-[#602b1f] antialiased">
 
-<div class="grid min-h-screen grid-cols-1 lg:grid-cols-12">
-    <!-- Columna izquierda: formulario responsive (Mobile, Tablet y Desktop) -->
-    <main class="flex flex-col justify-between px-5 py-6 sm:px-10 sm:py-10 lg:col-span-5 lg:px-12 xl:px-16">
-        <!-- Encabezado compacto con marca -->
-        <div class="login-stagger flex items-center justify-between">
-            <div class="flex items-center gap-3">
-                <span class="flex h-10 w-10 items-center justify-center rounded-lg bg-[#602b1f] text-lg font-bold text-[#fcf2be]">B</span>
-                <div>
-                    <p class="text-lg font-bold tracking-tight text-[#602b1f]">Bison-tx</p>
-                    <p class="text-xs text-[#45541d]">Complejo Deportivo</p>
-                </div>
-            </div>
-            <span class="text-xs font-medium text-[#45541d] lg:hidden">• Acceso Interno</span>
-        </div>
-
-        <!-- Franja visual compacta solo para tablet/mobile opcional y elegante -->
-        <div class="login-stagger my-5 overflow-hidden rounded-xl border border-[#878f3c]/30 bg-[#fcf2be] lg:hidden">
-            <div class="relative h-32 sm:h-40">
-                <img th:src="@{/images/login-hero.jpg}"
-                     alt="Canchas del complejo deportivo Bison-tx"
-                     class="h-full w-full object-cover">
-                <div class="absolute inset-0 bg-gradient-to-t from-[#602b1f]/80 via-[#602b1f]/30 to-transparent"></div>
-                <p class="absolute bottom-3 left-4 right-4 text-sm font-medium text-[#faf9fd]">
-                    Gestión integral de turnos, canchas y caja diaria
-                </p>
-            </div>
-        </div>
-
-        <!-- Formulario central -->
-        <div class="mx-auto w-full max-w-md py-2 lg:py-8">
-            <div class="login-stagger mb-6">
-                <h1 class="text-2xl font-bold tracking-tight text-[#602b1f] sm:text-3xl">Iniciar Sesión</h1>
-                <p class="mt-1.5 text-sm text-[#45541d]">
-                    Ingresá con tus credenciales asignadas para operar en el complejo.
-                </p>
-            </div>
-
-            <div th:replace="~{fragments/banner :: banner(${bannerTipo}, ${bannerMensaje})}"></div>
-
-            <form th:action="@{/login}" th:object="${loginForm}" method="post" class="space-y-5" novalidate>
-                <div class="login-stagger">
-                    <label for="email" class="mb-1.5 block text-sm font-medium text-[#602b1f]">
-                        Correo Electrónico
-                    </label>
-                    <div class="relative">
-                        <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-[#878f3c]">
-                            <i data-lucide="mail" class="h-4 w-4"></i>
-                        </span>
-                        <input id="email"
-                               type="email"
-                               th:field="*{email}"
-                               autocomplete="email"
-                               required
-                               placeholder="operador@complejo.com"
-                               class="min-h-[44px] w-full rounded-lg border border-[#878f3c]/60 bg-[#faf9fd] py-2.5 pl-10 pr-4 text-sm text-[#602b1f] placeholder-[#602b1f]/45 focus:border-[#602b1f] focus:outline-none focus:ring-2 focus:ring-[#878f3c]/30">
+    <div class="grid min-h-screen grid-cols-1 lg:grid-cols-12">
+        <!-- Columna izquierda: formulario responsive (Mobile, Tablet y Desktop) -->
+        <main class="flex flex-col justify-between px-5 py-6 sm:px-10 sm:py-10 lg:col-span-5 lg:px-12 xl:px-16">
+            <!-- Encabezado compacto con marca -->
+            <div class="login-stagger flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <span
+                        class="flex h-10 w-10 items-center justify-center rounded-lg bg-[#602b1f] text-lg font-bold text-[#fcf2be]">B</span>
+                    <div>
+                        <p class="text-lg font-bold tracking-tight text-[#602b1f]">Bison-tx</p>
+                        <p class="text-xs text-[#45541d]">Complejo Deportivo</p>
                     </div>
-                    <p th:if="${#fields.hasErrors('email')}"
-                       th:errors="*{email}"
-                       class="mt-1.5 text-xs font-medium text-[#9d4438]"></p>
+                </div>
+                <span class="text-xs font-medium text-[#45541d] lg:hidden">• Acceso Interno</span>
+            </div>
+
+            <!-- Franja visual compacta solo para tablet/mobile opcional y elegante -->
+            <div
+                class="login-stagger my-5 overflow-hidden rounded-xl border border-[#878f3c]/30 bg-[#fcf2be] lg:hidden">
+                <div class="relative h-32 sm:h-40">
+                    <img th:src="@{/images/login-hero.jpg}" alt="Canchas del complejo deportivo Bison-tx"
+                        class="h-full w-full object-cover">
+                    <div class="absolute inset-0 bg-gradient-to-t from-[#602b1f]/80 via-[#602b1f]/30 to-transparent">
+                    </div>
+                    <p class="absolute bottom-3 left-4 right-4 text-sm font-medium text-[#faf9fd]">
+                        Gestión integral de turnos, canchas y caja diaria
+                    </p>
+                </div>
+            </div>
+
+            <!-- Formulario central -->
+            <div class="mx-auto w-full max-w-md py-2 lg:py-8">
+                <div class="login-stagger mb-6">
+                    <h1 class="text-2xl font-bold tracking-tight text-[#602b1f] sm:text-3xl">Iniciar Sesión</h1>
+                    <p class="mt-1.5 text-sm text-[#45541d]">
+                        Ingresá con tus credenciales asignadas para operar en el complejo.
+                    </p>
                 </div>
 
-                <div class="login-stagger">
-                    <label for="password" class="mb-1.5 block text-sm font-medium text-[#602b1f]">
-                        Contraseña
-                    </label>
-                    <div class="relative">
-                        <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-[#878f3c]">
-                            <i data-lucide="lock" class="h-4 w-4"></i>
-                        </span>
-                        <input id="password"
-                               type="password"
-                               th:field="*{password}"
-                               autocomplete="current-password"
-                               required
-                               placeholder="Ingresá tu contraseña"
-                               class="min-h-[44px] w-full rounded-lg border border-[#878f3c]/60 bg-[#faf9fd] py-2.5 pl-10 pr-12 text-sm text-[#602b1f] placeholder-[#602b1f]/45 focus:border-[#602b1f] focus:outline-none focus:ring-2 focus:ring-[#878f3c]/30">
-                        <button type="button"
-                                id="btn-toggle-password"
-                                aria-label="Mostrar u ocultar contraseña"
+                <div th:replace="~{fragments/banner :: banner(${bannerTipo}, ${bannerMensaje})}"></div>
+
+                <form th:action="@{/login}" th:object="${loginForm}" method="post" class="space-y-5" novalidate>
+                    <div class="login-stagger">
+                        <label for="email" class="mb-1.5 block text-sm font-medium text-[#602b1f]">
+                            Correo Electrónico
+                        </label>
+                        <div class="relative">
+                            <span
+                                class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-[#878f3c]">
+                                <i data-lucide="mail" class="h-4 w-4"></i>
+                            </span>
+                            <input id="email" type="email" th:field="*{email}" autocomplete="email" required
+                                placeholder="operador@complejo.com"
+                                class="min-h-[44px] w-full rounded-lg border border-[#878f3c]/60 bg-[#faf9fd] py-2.5 pl-10 pr-4 text-sm text-[#602b1f] placeholder-[#602b1f]/45 focus:border-[#602b1f] focus:outline-none focus:ring-2 focus:ring-[#878f3c]/30">
+                        </div>
+                        <p th:if="${#fields.hasErrors('email')}" th:errors="*{email}"
+                            class="mt-1.5 text-xs font-medium text-[#9d4438]"></p>
+                    </div>
+
+                    <div class="login-stagger">
+                        <label for="password" class="mb-1.5 block text-sm font-medium text-[#602b1f]">
+                            Contraseña
+                        </label>
+                        <div class="relative">
+                            <span
+                                class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-[#878f3c]">
+                                <i data-lucide="lock" class="h-4 w-4"></i>
+                            </span>
+                            <input id="password" type="password" th:field="*{password}" autocomplete="current-password"
+                                required placeholder="Ingresá tu contraseña"
+                                class="min-h-[44px] w-full rounded-lg border border-[#878f3c]/60 bg-[#faf9fd] py-2.5 pl-10 pr-12 text-sm text-[#602b1f] placeholder-[#602b1f]/45 focus:border-[#602b1f] focus:outline-none focus:ring-2 focus:ring-[#878f3c]/30">
+                            <button type="button" id="btn-toggle-password" aria-label="Mostrar u ocultar contraseña"
                                 class="absolute inset-y-0 right-0 flex min-w-[44px] items-center justify-center text-[#878f3c] hover:text-[#602b1f]">
-                            <i id="icono-ojo" data-lucide="eye" class="h-4 w-4"></i>
+                                <i id="icono-ojo" data-lucide="eye" class="h-4 w-4"></i>
+                            </button>
+                        </div>
+                        <p th:if="${#fields.hasErrors('password')}" th:errors="*{password}"
+                            class="mt-1.5 text-xs font-medium text-[#9d4438]"></p>
+                    </div>
+
+                    <div class="login-stagger flex items-center justify-between">
+                        <label for="recordarme"
+                            class="inline-flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm text-[#602b1f]">
+                            <input id="recordarme" type="checkbox" th:field="*{recordarme}"
+                                class="h-4 w-4 rounded border-[#878f3c] text-[#45541d] accent-[#45541d]">
+                            <span>Recuérdame (7 días)</span>
+                        </label>
+                    </div>
+
+                    <div class="login-stagger pt-1">
+                        <button type="submit"
+                            class="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-lg bg-[#9d4438] px-5 py-3 text-sm font-semibold text-[#faf9fd] shadow-sm transition hover:bg-[#9d4438]/90 focus:outline-none focus:ring-2 focus:ring-[#9d4438]/40">
+                            <span>Iniciar Sesión</span>
+                            <i data-lucide="arrow-right" class="h-4 w-4"></i>
                         </button>
                     </div>
-                    <p th:if="${#fields.hasErrors('password')}"
-                       th:errors="*{password}"
-                       class="mt-1.5 text-xs font-medium text-[#9d4438]"></p>
-                </div>
+                </form>
 
-                <div class="login-stagger flex items-center justify-between">
-                    <label for="recordarme" class="inline-flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm text-[#602b1f]">
-                        <input id="recordarme"
-                               type="checkbox"
-                               th:field="*{recordarme}"
-                               class="h-4 w-4 rounded border-[#878f3c] text-[#45541d] accent-[#45541d]">
-                        <span>Recuérdame (7 días)</span>
-                    </label>
-                </div>
-
-                <div class="login-stagger pt-1">
-                    <button type="submit"
-                            class="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-lg bg-[#9d4438] px-5 py-3 text-sm font-semibold text-[#faf9fd] shadow-sm transition hover:bg-[#9d4438]/90 focus:outline-none focus:ring-2 focus:ring-[#9d4438]/40">
-                        <span>Iniciar Sesión</span>
-                        <i data-lucide="arrow-right" class="h-4 w-4"></i>
-                    </button>
-                </div>
-            </form>
-
-            <!-- Nota administrativa (sin registro público ni OAuth externo) -->
-            <div class="login-stagger estado-borde-aviso mt-6 rounded-lg bg-[#fcf2be] px-4 py-3 text-xs leading-relaxed text-[#602b1f]">
-                <span class="font-semibold text-[#45541d]">¿Olvidaste tu contraseña?</span>
-                Solicitá el blanqueo de credenciales directamente al Super Administrador del complejo.
-            </div>
-        </div>
-
-        <!-- Pie de página -->
-        <footer class="login-stagger pt-6 text-center text-xs text-[#602b1f]/75 lg:text-left">
-            © 2026 Bison-tx · Administración Integral de Complejo Deportivo.
-        </footer>
-    </main>
-
-    <!-- Columna derecha: panel visual hero solo en Desktop (lg+) -->
-    <aside class="relative hidden overflow-hidden bg-[#602b1f] lg:col-span-7 lg:flex lg:flex-col lg:justify-between">
-        <img th:src="@{/images/login-hero.jpg}"
-             alt="Instalaciones del complejo deportivo Bison-tx"
-             class="absolute inset-0 h-full w-full object-cover">
-        <div class="absolute inset-0 bg-gradient-to-br from-[#602b1f]/85 via-[#602b1f]/55 to-[#45541d]/75"></div>
-
-        <!-- Mensaje principal superior -->
-        <div class="relative z-10 max-w-xl p-12 xl:p-16">
-            <p class="text-xs font-semibold uppercase tracking-widest text-[#fcf2be]">• Sistema Operativo del Complejo</p>
-            <h2 class="mt-3 text-3xl font-bold leading-tight text-[#faf9fd] xl:text-4xl">
-                Control total de tus canchas, reservas y caja en tiempo real
-            </h2>
-            <p class="mt-4 text-base leading-relaxed text-[#faf9fd]/90">
-                Administrá grillas horarias interdisciplinarias, señas, cupones de descuento y arqueos diarios sin fricciones.
-            </p>
-        </div>
-
-        <!-- Tarjeta flotante inferior estilo editorial Bison-tx (sin badges) -->
-        <div class="relative z-10 p-12 xl:p-16">
-            <div class="estado-borde-ok max-w-md rounded-xl bg-[#fcf2be] p-5 text-[#602b1f] shadow-lg">
-                <p class="text-xs font-semibold uppercase tracking-wider text-[#45541d]">• Operación Segura</p>
-                <div class="mt-3 grid grid-cols-2 gap-4 border-t border-[#878f3c]/35 pt-3 text-sm">
-                    <div>
-                        <p class="text-xs text-[#602b1f]/75">Control de Acceso</p>
-                        <p class="mt-0.5 font-semibold text-[#602b1f]">• Roles y JWT</p>
-                    </div>
-                    <div>
-                        <p class="text-xs text-[#602b1f]/75">Disponibilidad</p>
-                        <p class="mt-0.5 font-semibold text-[#45541d]">• Sin Solapamientos</p>
-                    </div>
+                <!-- Nota administrativa (sin registro público ni OAuth externo) -->
+                <div
+                    class="login-stagger estado-borde-aviso mt-6 rounded-lg bg-[#fcf2be] px-4 py-3 text-sm leading-relaxed text-[#602b1f]">
+                    <span class="font-semibold text-[#45541d]">¿Olvidaste tu contraseña?</span>
+                    Solicitá el blanqueo de credenciales directamente al Super Administrador del complejo.
                 </div>
             </div>
-        </div>
-    </aside>
-</div>
 
-<script>
-    document.addEventListener('DOMContentLoaded', () => {
-        if (window.lucide) {
-            lucide.createIcons();
-        }
-        if (window.gsap) {
-            gsap.from('.login-stagger', {
-                y: 12,
-                opacity: 0,
-                duration: 0.45,
-                stagger: 0.05,
-                ease: 'power2.out',
-                clearProps: 'transform,opacity'
-            });
-        }
+            <!-- Pie de página -->
+            <footer class="login-stagger pt-6 text-center text-xs text-[#602b1f]/75 lg:text-left">
+                © 2026 Bison-tx · Administración Integral de Complejo Deportivo.
+            </footer>
+        </main>
 
-        const inputPassword = document.getElementById('password');
-        const btnToggle = document.getElementById('btn-toggle-password');
-        const iconoOjo = document.getElementById('icono-ojo');
+        <!-- Columna derecha: panel visual hero solo en Desktop (lg+) -->
+        <aside
+            class="relative hidden overflow-hidden bg-[#602b1f] lg:col-span-7 lg:flex lg:flex-col lg:justify-between">
+            <img th:src="@{/images/login-hero.jpg}" alt="Instalaciones del complejo deportivo Bison-tx"
+                class="absolute inset-0 h-full w-full object-cover">
+            <div class="absolute inset-0 bg-gradient-to-br from-[#602b1f]/85 via-[#602b1f]/55 to-[#45541d]/75"></div>
 
-        btnToggle?.addEventListener('click', () => {
-            if (!inputPassword) return;
-            const mostrar = inputPassword.type === 'password';
-            inputPassword.type = mostrar ? 'text' : 'password';
-            if (iconoOjo) {
-                iconoOjo.setAttribute('data-lucide', mostrar ? 'eye-off' : 'eye');
-                if (window.lucide) lucide.createIcons();
+            <!-- Mensaje principal superior -->
+            <div class="relative z-10 max-w-xl p-12 xl:p-16">
+                <h2 class="mt-3 text-3xl font-bold leading-tight text-[#faf9fd] xl:text-4xl">
+                    Control total de tus canchas, reservas y caja en tiempo real
+                </h2>
+                <p class="mt-4 text-base leading-relaxed text-[#faf9fd]/90">
+                    Administrá grillas horarias interdisciplinarias, señas, cupones de descuento y arqueos diarios sin
+                    fricciones.
+                </p>
+            </div>
+
+
+        </aside>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            if (window.lucide) {
+                lucide.createIcons();
             }
+            if (window.gsap) {
+                gsap.from('.login-stagger', {
+                    y: 12,
+                    opacity: 0,
+                    duration: 0.45,
+                    stagger: 0.05,
+                    ease: 'power2.out',
+                    clearProps: 'transform,opacity'
+                });
+            }
+
+            const inputPassword = document.getElementById('password');
+            const btnToggle = document.getElementById('btn-toggle-password');
+            const iconoOjo = document.getElementById('icono-ojo');
+
+            btnToggle?.addEventListener('click', () => {
+                if (!inputPassword) return;
+                const mostrar = inputPassword.type === 'password';
+                inputPassword.type = mostrar ? 'text' : 'password';
+                if (iconoOjo) {
+                    iconoOjo.setAttribute('data-lucide', mostrar ? 'eye-off' : 'eye');
+                    if (window.lucide) lucide.createIcons();
+                }
+            });
         });
-    });
-</script>
+    </script>
 </body>
+
 </html>

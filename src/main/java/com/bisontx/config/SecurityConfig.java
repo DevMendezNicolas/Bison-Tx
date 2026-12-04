@@ -19,6 +19,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.authentication.session.NullAuthenticatedSessionStrategy;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
@@ -50,13 +51,14 @@ public class SecurityConfig {
 			.csrf(csrf -> csrf
 				.csrfTokenRepository(csrfRepository)
 				.csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler())
+				.sessionAuthenticationStrategy(new NullAuthenticatedSessionStrategy())
 			)
 			.sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 			.formLogin(AbstractHttpConfigurer::disable)
 			.httpBasic(AbstractHttpConfigurer::disable)
 			.logout(AbstractHttpConfigurer::disable)
 			.authorizeHttpRequests(auth -> auth
-				.requestMatchers("/", "/login", "/css/**", "/images/**", "/js/**", "/favicon.ico", "/error").permitAll()
+				.requestMatchers("/", "/login", "/restablecer-password/**", "/css/**", "/images/**", "/js/**", "/favicon.ico", "/error").permitAll()
 				.anyRequest().authenticated()
 			)
 			.exceptionHandling(ex -> ex
