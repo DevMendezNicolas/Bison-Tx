@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/base}">
+<head>
+    <title>Inicio</title>
+</head>
+<body>
+<section layout:fragment="contenido" class="space-y-6">
+    <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+            <h1 class="text-2xl font-bold tracking-tight text-[#602b1f] sm:text-3xl">Panel Principal</h1>
+            <p class="mt-1 text-sm text-[#45541d]"
+               th:if="${usuarioActual != null}"
+               th:text="'Sesión iniciada como ' + ${usuarioActual.nombreCompleto} + ' (' + ${usuarioActual.rol.etiqueta} + ')'">
+                Sesión iniciada
+            </p>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <article class="estado-borde-ok rounded-xl border border-[#878f3c]/30 bg-[#fcf2be] p-5 shadow-sm">
+            <div class="flex items-center justify-between">
+                <h2 class="text-base font-semibold text-[#602b1f]">Autenticación Activa</h2>
+                <i data-lucide="shield-check" class="h-5 w-5 text-[#45541d]"></i>
+            </div>
+            <p class="mt-2 text-sm text-[#45541d]">• Sesión JWT HttpOnly verificada</p>
+            <p class="mt-1 text-xs text-[#602b1f]/80">Protección CSRF y validación de rol habilitadas.</p>
+        </article>
+
+        <article class="estado-borde-aviso rounded-xl border border-[#878f3c]/30 bg-[#fcf2be] p-5 shadow-sm">
+            <div class="flex items-center justify-between">
+                <h2 class="text-base font-semibold text-[#602b1f]">Diseño Responsive</h2>
+                <i data-lucide="smartphone" class="h-5 w-5 text-[#878f3c]"></i>
+            </div>
+            <p class="mt-2 text-sm text-[#45541d]">• Mobile, Tablet y Desktop</p>
+            <p class="mt-1 text-xs text-[#602b1f]/80">Navegación adaptable con menú lateral off-canvas.</p>
+        </article>
+
+        <article class="estado-borde-aviso rounded-xl border border-[#878f3c]/30 bg-[#fcf2be] p-5 shadow-sm md:col-span-2 lg:col-span-1">
+            <div class="flex items-center justify-between">
+                <h2 class="text-base font-semibold text-[#602b1f]">Próximos Módulos</h2>
+                <i data-lucide="layers" class="h-5 w-5 text-[#878f3c]"></i>
+            </div>
+            <p class="mt-2 text-sm text-[#602b1f]">• Complejo, Canchas y Turnos</p>
+            <p class="mt-1 text-xs text-[#602b1f]/80">Listo para continuar con la gestión operativa.</p>
+        </article>
+    </div>
+</section>
+</body>
+</html>

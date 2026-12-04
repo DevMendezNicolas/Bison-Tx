@@ -50,6 +50,7 @@ src/main/resources/application-*.local.properties
 
 ### Backups, Dumps SQL y Logs ###
 *.sql
+!src/main/resources/db/migration/**/*.sql
 *.dump
 *.bak
 *.log

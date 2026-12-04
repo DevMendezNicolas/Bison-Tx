@@ -1,0 +1,31 @@
+:root {
+  --color-alabastro: #faf9fd;
+  --color-crema: #fcf2be;
+  --color-espresso: #602b1f;
+  --color-arcilla: #9d4438;
+  --color-oliva: #45541d;
+  --color-salvia: #878f3c;
+}
+
+body {
+  background-color: var(--color-alabastro);
+  color: var(--color-espresso);
+}
+
+/* Estados mediante borde lateral izquierdo de 4px (sin badges/píldoras) */
+.estado-borde-ok {
+  border-left: 4px solid var(--color-oliva);
+}
+
+.estado-borde-aviso {
+  border-left: 4px solid var(--color-salvia);
+}
+
+.estado-borde-error {
+  border-left: 4px solid var(--color-arcilla);
+}
+
+/* Transición suave para sidebar off-canvas y drawers */
+.panel-deslizable {
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}

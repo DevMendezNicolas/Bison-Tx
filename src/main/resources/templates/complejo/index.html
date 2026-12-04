@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="es"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/base}">
+<head>
+    <title>Configuración del Complejo</title>
+</head>
+<body>
+<section layout:fragment="contenido" class="space-y-6">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+            <h1 class="text-2xl font-bold tracking-tight text-[#602b1f] sm:text-3xl">Configuración del Complejo</h1>
+            <p class="mt-1 text-sm text-[#45541d]">
+                Datos institucionales, políticas operativas y alias habilitados para cobros.
+            </p>
+        </div>
+        <button type="button"
+                th:hx-get="@{/complejo/alias/nuevo}"
+                hx-target="#drawer-alias-contenido"
+                hx-swap="innerHTML"
+                class="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-[#9d4438] px-4 py-2.5 text-sm font-semibold text-[#faf9fd] transition hover:bg-[#9d4438]/90">
+            <i data-lucide="plus" class="h-4 w-4"></i>
+            <span>Nuevo Alias de Cobro</span>
+        </button>
+    </div>
+
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <!-- Bloque 1: Datos institucionales y políticas -->
+        <div class="estado-borde-ok rounded-xl border border-[#878f3c]/30 bg-[#fcf2be] p-5 shadow-sm sm:p-6 lg:col-span-7">
+            <div class="mb-5 flex items-center justify-between border-b border-[#878f3c]/30 pb-3">
+                <h2 class="text-lg font-bold text-[#602b1f]">Datos Generales y Políticas</h2>
+                <i data-lucide="building-2" class="h-5 w-5 text-[#45541d]"></i>
+            </div>
+
+            <form th:action="@{/complejo}" th:object="${complejoForm}" method="post" class="space-y-5" novalidate>
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <div class="md:col-span-2">
+                        <label for="nombre" class="mb-1.5 block text-sm font-medium text-[#602b1f]">
+                            Nombre del complejo *
+                        </label>
+                        <input id="nombre"
+                               type="text"
+                               th:field="*{nombre}"
+                               required
+                               class="min-h-[44px] w-full rounded-lg border border-[#878f3c]/60 bg-[#faf9fd] px-3.5 py-2.5 text-sm text-[#602b1f] focus:border-[#602b1f] focus:outline-none focus:ring-2 focus:ring-[#878f3c]/30">
+                        <p th:if="${#fields.hasErrors('nombre')}"
+                           th:errors="*{nombre}"
+                           class="mt-1 text-xs font-medium text-[#9d4438]"></p>
+                    </div>
+
+                    <div>
+                        <label for="razonSocial" class="mb-1.5 block text-sm font-medium text-[#602b1f]">
+                            Razón social
+                        </label>
+                        <input id="razonSocial"
+                               type="text"
+                               th:field="*{razonSocial}"
+                               class="min-h-[44px] w-full rounded-lg border border-[#878f3c]/60 bg-[#faf9fd] px-3.5 py-2.5 text-sm text-[#602b1f] focus:border-[#602b1f] focus:outline-none focus:ring-2 focus:ring-[#878f3c]/30">
+                        <p th:if="${#fields.hasErrors('razonSocial')}"
+                           th:errors="*{razonSocial}"
+                           class="mt-1 text-xs font-medium text-[#9d4438]"></p>
+                    </div>
+
+                    <div>
+                        <label for="cuit" class="mb-1.5 block text-sm font-medium text-[#602b1f]">
+                            CUIT
+                        </label>
+                        <input id="cuit"
+                               type="text"
+                               th:field="*{cuit}"
+                               placeholder="30-00000000-0"
+                               class="min-h-[44px] w-full rounded-lg border border-[#878f3c]/60 bg-[#faf9fd] px-3.5 py-2.5 text-sm text-[#602b1f] focus:border-[#602b1f] focus:outline-none focus:ring-2 focus:ring-[#878f3c]/30">
+                        <p th:if="${#fields.hasErrors('cuit')}"
+                           th:errors="*{cuit}"
+                           class="mt-1 text-xs font-medium text-[#9d4438]"></p>
+                    </div>
+
+                    <div class="md:col-span-2">
+                        <label for="direccion" class="mb-1.5 block text-sm font-medium text-[#602b1f]">
+                            Dirección *
+                        </label>
+                        <input id="direccion"
+                               type="text"
+                               th:field="*{direccion}"
+                               required
+                               class="min-h-[44px] w-full rounded-lg border border-[#878f3c]/60 bg-[#faf9fd] px-3.5 py-2.5 text-sm text-[#602b1f] focus:border-[#602b1f] focus:outline-none focus:ring-2 focus:ring-[#878f3c]/30">
+                        <p th:if="${#fields.hasErrors('direccion')}"
+                           th:errors="*{direccion}"
+                           class="mt-1 text-xs font-medium text-[#9d4438]"></p>
+                    </div>
+
+                    <div>
+                        <label for="telefono" class="mb-1.5 block text-sm font-medium text-[#602b1f]">
+                            Teléfono de contacto *
+                        </label>
+                        <input id="telefono"
+                               type="text"
+                               th:field="*{telefono}"
+                               required
+                               class="min-h-[44px] w-full rounded-lg border border-[#878f3c]/60 bg-[#faf9fd] px-3.5 py-2.5 text-sm text-[#602b1f] focus:border-[#602b1f] focus:outline-none focus:ring-2 focus:ring-[#878f3c]/30">
+                        <p th:if="${#fields.hasErrors('telefono')}"
+                           th:errors="*{telefono}"
+                           class="mt-1 text-xs font-medium text-[#9d4438]"></p>
+                    </div>
+
+                    <div>
+                        <label for="emailContacto" class="mb-1.5 block text-sm font-medium text-[#602b1f]">
+                            Correo de contacto
+                        </label>
+                        <input id="emailContacto"
+                               type="email"
+                               th:field="*{emailContacto}"
+                               class="min-h-[44px] w-full rounded-lg border border-[#878f3c]/60 bg-[#faf9fd] px-3.5 py-2.5 text-sm text-[#602b1f] focus:border-[#602b1f] focus:outline-none focus:ring-2 focus:ring-[#878f3c]/30">
+                        <p th:if="${#fields.hasErrors('emailContacto')}"
+                           th:errors="*{emailContacto}"
+                           class="mt-1 text-xs font-medium text-[#9d4438]"></p>
+                    </div>
+
+                    <div class="md:col-span-2">
+                        <label for="logoRuta" class="mb-1.5 block text-sm font-medium text-[#602b1f]">
+                            Ruta / URL de logo (opcional)
+                        </label>
+                        <input id="logoRuta"
+                               type="text"
+                               th:field="*{logoRuta}"
+                               placeholder="/images/logo-complejo.png"
+                               class="min-h-[44px] w-full rounded-lg border border-[#878f3c]/60 bg-[#faf9fd] px-3.5 py-2.5 text-sm text-[#602b1f] focus:border-[#602b1f] focus:outline-none focus:ring-2 focus:ring-[#878f3c]/30">
+                        <p th:if="${#fields.hasErrors('logoRuta')}"
+                           th:errors="*{logoRuta}"
+                           class="mt-1 text-xs font-medium text-[#9d4438]"></p>
+                    </div>
+                </div>
+
+                <div class="border-t border-[#878f3c]/30 pt-4">
+                    <h3 class="mb-3 text-sm font-semibold text-[#45541d]">• Políticas Operativas</h3>
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                        <div>
+                            <label for="porcentajeSenaSugerido" class="mb-1.5 block text-xs font-medium text-[#602b1f]">
+                                Seña sugerida (%) *
+                            </label>
+                            <input id="porcentajeSenaSugerido"
+                                   type="number"
+                                   step="0.01"
+                                   min="0"
+                                   max="100"
+                                   th:field="*{porcentajeSenaSugerido}"
+                                   required
+                                   class="min-h-[44px] w-full rounded-lg border border-[#878f3c]/60 bg-[#faf9fd] px-3 py-2 text-sm text-[#602b1f] focus:border-[#602b1f] focus:outline-none focus:ring-2 focus:ring-[#878f3c]/30">
+                            <p th:if="${#fields.hasErrors('porcentajeSenaSugerido')}"
+                               th:errors="*{porcentajeSenaSugerido}"
+                               class="mt-1 text-xs font-medium text-[#9d4438]"></p>
+                        </div>
+
+                        <div>
+                            <label for="toleranciaNoShowMinutos" class="mb-1.5 block text-xs font-medium text-[#602b1f]">
+                                Tolerancia No-Show (min) *
+                            </label>
+                            <input id="toleranciaNoShowMinutos"
+                                   type="number"
+                                   min="0"
+                                   max="180"
+                                   th:field="*{toleranciaNoShowMinutos}"
+                                   required
+                                   class="min-h-[44px] w-full rounded-lg border border-[#878f3c]/60 bg-[#faf9fd] px-3 py-2 text-sm text-[#602b1f] focus:border-[#602b1f] focus:outline-none focus:ring-2 focus:ring-[#878f3c]/30">
+                            <p th:if="${#fields.hasErrors('toleranciaNoShowMinutos')}"
+                               th:errors="*{toleranciaNoShowMinutos}"
+                               class="mt-1 text-xs font-medium text-[#9d4438]"></p>
+                        </div>
+
+                        <div>
+                            <label for="horasAnticipacionCancelacion" class="mb-1.5 block text-xs font-medium text-[#602b1f]">
+                                Anticipación cancelación (h) *
+                            </label>
+                            <input id="horasAnticipacionCancelacion"
+                                   type="number"
+                                   min="0"
+                                   max="720"
+                                   th:field="*{horasAnticipacionCancelacion}"
+                                   required
+                                   class="min-h-[44px] w-full rounded-lg border border-[#878f3c]/60 bg-[#faf9fd] px-3 py-2 text-sm text-[#602b1f] focus:border-[#602b1f] focus:outline-none focus:ring-2 focus:ring-[#878f3c]/30">
+                            <p th:if="${#fields.hasErrors('horasAnticipacionCancelacion')}"
+                               th:errors="*{horasAnticipacionCancelacion}"
+                               class="mt-1 text-xs font-medium text-[#9d4438]"></p>
+                        </div>
+                    </div>
+
+                    <div class="mt-4">
+                        <label for="politicasCancelacion" class="mb-1.5 block text-sm font-medium text-[#602b1f]">
+                            Políticas de cancelación
+                        </label>
+                        <textarea id="politicasCancelacion"
+                                  rows="3"
+                                  th:field="*{politicasCancelacion}"
+                                  class="w-full rounded-lg border border-[#878f3c]/60 bg-[#faf9fd] px-3.5 py-2.5 text-sm text-[#602b1f] focus:border-[#602b1f] focus:outline-none focus:ring-2 focus:ring-[#878f3c]/30"></textarea>
+                        <p th:if="${#fields.hasErrors('politicasCancelacion')}"
+                           th:errors="*{politicasCancelacion}"
+                           class="mt-1 text-xs font-medium text-[#9d4438]"></p>
+                    </div>
+                </div>
+
+                <div class="flex justify-end pt-2">
+                    <button type="submit"
+                            class="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-[#9d4438] px-5 py-2.5 text-sm font-semibold text-[#faf9fd] transition hover:bg-[#9d4438]/90 sm:w-auto">
+                        <i data-lucide="save" class="h-4 w-4"></i>
+                        <span>Guardar Configuración</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Bloque 2: Alias de cobro (1:N) -->
+        <div class="space-y-4 lg:col-span-5">
+            <div class="rounded-xl border border-[#878f3c]/30 bg-[#fcf2be] p-5 shadow-sm sm:p-6">
+                <div class="flex items-center justify-between border-b border-[#878f3c]/30 pb-3">
+                    <div>
+                        <h2 class="text-lg font-bold text-[#602b1f]">Alias de Cobro</h2>
+                        <p class="text-xs text-[#45541d]">Cuentas para señas y transferencias</p>
+                    </div>
+                    <i data-lucide="landmark" class="h-5 w-5 text-[#45541d]"></i>
+                </div>
+
+                <div th:if="${#lists.isEmpty(aliasLista)}"
+                     class="estado-borde-aviso mt-4 rounded-lg bg-[#faf9fd] p-4 text-sm text-[#602b1f]">
+                    Aún no cargaste ningún alias de pago. Agregá el primero con el botón superior.
+                </div>
+
+                <div class="mt-4 space-y-3" th:if="${!#lists.isEmpty(aliasLista)}">
+                    <article th:each="item : ${aliasLista}"
+                             th:classappend="${!item.activo} ? 'estado-borde-error opacity-80' : (${item.esPrincipal} ? 'estado-borde-ok' : 'estado-borde-aviso')"
+                             class="rounded-lg border border-[#878f3c]/30 bg-[#faf9fd] p-4">
+                        <div class="flex flex-wrap items-start justify-between gap-2">
+                            <div>
+                                <p class="text-base font-bold text-[#602b1f]" th:text="${item.alias}">alias.ejemplo</p>
+                                <p class="text-xs text-[#602b1f]/80" th:text="${item.bancoBilletera} + ' · ' + ${item.titular}">
+                                    Banco · Titular
+                                </p>
+                                <p th:if="${item.cbuCvu != null}"
+                                   class="mt-0.5 text-xs text-[#602b1f]/70"
+                                   th:text="'CBU/CVU: ' + ${item.cbuCvu}">CBU</p>
+                            </div>
+                            <span class="text-xs font-semibold"
+                                  th:classappend="${!item.activo} ? 'text-[#9d4438]' : 'text-[#45541d]'"
+                                  th:text="${!item.activo} ? '• Inactivo' : (${item.esPrincipal} ? '• Principal · Activo' : '• Activo')">
+                                • Activo
+                            </span>
+                        </div>
+
+                        <div class="mt-3 flex flex-wrap gap-2 border-t border-[#878f3c]/25 pt-3">
+                            <button type="button"
+                                    th:hx-get="@{/complejo/alias/{id}/editar(id=${item.id})}"
+                                    hx-target="#drawer-alias-contenido"
+                                    hx-swap="innerHTML"
+                                    class="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[#878f3c] px-3 py-1.5 text-xs font-medium text-[#45541d] hover:bg-[#fcf2be]">
+                                <i data-lucide="pencil" class="h-3.5 w-3.5"></i>
+                                <span>Editar</span>
+                            </button>
+
+                            <form th:if="${item.activo and !item.esPrincipal}"
+                                  th:action="@{/complejo/alias/{id}/principal(id=${item.id})}"
+                                  method="post">
+                                <button type="submit"
+                                        class="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[#45541d] px-3 py-1.5 text-xs font-medium text-[#45541d] hover:bg-[#fcf2be]">
+                                    <i data-lucide="star" class="h-3.5 w-3.5"></i>
+                                    <span>Hacer principal</span>
+                                </button>
+                            </form>
+
+                            <form th:action="@{/complejo/alias/{id}/estado(id=${item.id})}" method="post">
+                                <input type="hidden" name="activo" th:value="${!item.activo}">
+                                <button type="submit"
+                                        th:classappend="${item.activo} ? 'border-[#9d4438] text-[#9d4438] hover:bg-[#fcf2be]' : 'border-[#45541d] text-[#45541d] hover:bg-[#fcf2be]'"
+                                        class="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium">
+                                    <i th:attr="data-lucide=${item.activo} ? 'power-off' : 'rotate-ccw'" class="h-3.5 w-3.5"></i>
+                                    <span th:text="${item.activo} ? 'Desactivar' : 'Reactivar'">Desactivar</span>
+                                </button>
+                            </form>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide-over drawer para alta/edición de AliasPago (sin modales centrados) -->
+    <div id="drawer-alias-backdrop"
+         onclick="cerrarDrawerAlias()"
+         th:classappend="${drawerAbierto} ? '' : 'hidden'"
+         class="fixed inset-0 z-40 bg-[#602b1f]/50"></div>
+
+    <aside id="drawer-alias"
+           th:classappend="${drawerAbierto} ? 'translate-x-0' : 'translate-x-full'"
+           class="panel-deslizable fixed inset-y-0 right-0 z-50 w-full overflow-y-auto bg-[#fcf2be] p-5 shadow-xl sm:max-w-md sm:p-6"
+           aria-label="Panel lateral de alias de cobro">
+        <div id="drawer-alias-contenido" class="h-full">
+            <div th:replace="~{complejo/fragments/alias-drawer :: formularioAlias}"></div>
+        </div>
+    </aside>
+
+    <script>
+        function abrirDrawerAlias() {
+            const drawer = document.getElementById('drawer-alias');
+            const backdrop = document.getElementById('drawer-alias-backdrop');
+            drawer?.classList.remove('translate-x-full');
+            drawer?.classList.add('translate-x-0');
+            backdrop?.classList.remove('hidden');
+        }
+
+        function cerrarDrawerAlias() {
+            const drawer = document.getElementById('drawer-alias');
+            const backdrop = document.getElementById('drawer-alias-backdrop');
+            drawer?.classList.add('translate-x-full');
+            drawer?.classList.remove('translate-x-0');
+            backdrop?.classList.add('hidden');
+        }
+
+        document.body.addEventListener('htmx:afterSwap', (evt) => {
+            if (evt.detail?.target?.id === 'drawer-alias-contenido') {
+                abrirDrawerAlias();
+                if (window.lucide) {
+                    lucide.createIcons();
+                }
+            }
+        });
+    </script>
+</section>
+</body>
+</html>

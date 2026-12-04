@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="formularioAlias" class="flex h-full flex-col justify-between">
+    <div>
+        <div class="flex items-center justify-between border-b border-[#878f3c]/30 pb-4">
+            <div>
+                <h3 class="text-lg font-bold text-[#602b1f]"
+                    th:text="${aliasForm.id != null} ? 'Editar Alias de Cobro' : 'Nuevo Alias de Cobro'">
+                    Alias de Cobro
+                </h3>
+                <p class="mt-0.5 text-xs text-[#45541d]">
+                    Cuenta habilitada para recibir señas y transferencias.
+                </p>
+            </div>
+            <button type="button"
+                    onclick="cerrarDrawerAlias()"
+                    aria-label="Cerrar panel"
+                    class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[#602b1f] hover:bg-[#faf9fd]">
+                <i data-lucide="x" class="h-5 w-5"></i>
+            </button>
+        </div>
+
+        <form th:action="@{/complejo/alias/guardar}" th:object="${aliasForm}" method="post" class="mt-5 space-y-4" novalidate>
+            <input type="hidden" th:field="*{id}">
+
+            <div>
+                <label for="alias" class="mb-1.5 block text-sm font-medium text-[#602b1f]">
+                    Alias *
+                </label>
+                <input id="alias"
+                       type="text"
+                       th:field="*{alias}"
+                       required
+                       placeholder="complejo.bison.mp"
+                       class="min-h-[44px] w-full rounded-lg border border-[#878f3c]/60 bg-[#faf9fd] px-3.5 py-2.5 text-sm text-[#602b1f] focus:border-[#602b1f] focus:outline-none focus:ring-2 focus:ring-[#878f3c]/30">
+                <p th:if="${#fields.hasErrors('alias')}"
+                   th:errors="*{alias}"
+                   class="mt-1 text-xs font-medium text-[#9d4438]"></p>
+            </div>
+
+            <div>
+                <label for="cbuCvu" class="mb-1.5 block text-sm font-medium text-[#602b1f]">
+                    CBU / CVU (opcional)
+                </label>
+                <input id="cbuCvu"
+                       type="text"
+                       th:field="*{cbuCvu}"
+                       maxlength="22"
+                       placeholder="22 dígitos"
+                       class="min-h-[44px] w-full rounded-lg border border-[#878f3c]/60 bg-[#faf9fd] px-3.5 py-2.5 text-sm text-[#602b1f] focus:border-[#602b1f] focus:outline-none focus:ring-2 focus:ring-[#878f3c]/30">
+                <p th:if="${#fields.hasErrors('cbuCvu')}"
+                   th:errors="*{cbuCvu}"
+                   class="mt-1 text-xs font-medium text-[#9d4438]"></p>
+            </div>
+
+            <div>
+                <label for="titular" class="mb-1.5 block text-sm font-medium text-[#602b1f]">
+                    Titular *
+                </label>
+                <input id="titular"
+                       type="text"
+                       th:field="*{titular}"
+                       required
+                       placeholder="Nombre del titular"
+                       class="min-h-[44px] w-full rounded-lg border border-[#878f3c]/60 bg-[#faf9fd] px-3.5 py-2.5 text-sm text-[#602b1f] focus:border-[#602b1f] focus:outline-none focus:ring-2 focus:ring-[#878f3c]/30">
+                <p th:if="${#fields.hasErrors('titular')}"
+                   th:errors="*{titular}"
+                   class="mt-1 text-xs font-medium text-[#9d4438]"></p>
+            </div>
+
+            <div>
+                <label for="bancoBilletera" class="mb-1.5 block text-sm font-medium text-[#602b1f]">
+                    Banco / Billetera *
+                </label>
+                <input id="bancoBilletera"
+                       type="text"
+                       th:field="*{bancoBilletera}"
+                       required
+                       placeholder="Ej. Mercado Pago, Banco Nación"
+                       class="min-h-[44px] w-full rounded-lg border border-[#878f3c]/60 bg-[#faf9fd] px-3.5 py-2.5 text-sm text-[#602b1f] focus:border-[#602b1f] focus:outline-none focus:ring-2 focus:ring-[#878f3c]/30">
+                <p th:if="${#fields.hasErrors('bancoBilletera')}"
+                   th:errors="*{bancoBilletera}"
+                   class="mt-1 text-xs font-medium text-[#9d4438]"></p>
+            </div>
+
+            <label for="esPrincipal" class="inline-flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm text-[#602b1f]">
+                <input id="esPrincipal"
+                       type="checkbox"
+                       th:field="*{esPrincipal}"
+                       class="h-4 w-4 rounded border-[#878f3c] accent-[#45541d]">
+                <span>Establecer como alias principal sugerido</span>
+            </label>
+
+            <div class="flex flex-col-reverse gap-3 border-t border-[#878f3c]/30 pt-4 sm:flex-row sm:justify-end">
+                <button type="button"
+                        onclick="cerrarDrawerAlias()"
+                        class="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-[#878f3c] px-4 py-2.5 text-sm font-medium text-[#45541d] hover:bg-[#faf9fd]">
+                    Cancelar
+                </button>
+                <button type="submit"
+                        class="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-[#9d4438] px-5 py-2.5 text-sm font-semibold text-[#faf9fd] transition hover:bg-[#9d4438]/90">
+                    <i data-lucide="save" class="h-4 w-4"></i>
+                    <span th:text="${aliasForm.id != null} ? 'Guardar cambios' : 'Agregar alias'">Guardar</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+</body>
+</html>

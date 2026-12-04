@@ -59,6 +59,16 @@
 			<scope>runtime</scope>
 		</dependency>
 
+		<!-- Migraciones de Base de Datos (Flyway + MySQL) -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-flyway</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.flywaydb</groupId>
+			<artifactId>flyway-mysql</artifactId>
+		</dependency>
+
 		<!-- Seguridad y Thymeleaf Security -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
