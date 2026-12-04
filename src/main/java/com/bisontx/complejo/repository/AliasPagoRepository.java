@@ -8,6 +8,14 @@ public interface AliasPagoRepository extends JpaRepository<AliasPago, Long> {
 
 	List<AliasPago> findByActivoTrueOrderByEsPrincipalDescAliasAsc();
 
+	List<AliasPago> findAllByOrderByActivoDescEsPrincipalDescAliasAsc();
+
 	boolean existsByAliasIgnoreCase(String alias);
+
+	boolean existsByAliasIgnoreCaseAndIdNot(String alias, Long id);
+
+	boolean existsByCbuCvu(String cbuCvu);
+
+	boolean existsByCbuCvuAndIdNot(String cbuCvu, Long id);
 
 }

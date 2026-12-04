@@ -49,10 +49,12 @@
         </div>
 
         <div class="flex items-center gap-3 sm:gap-5">
-            <div th:if="${usuarioActual != null}" class="hidden sm:flex flex-col items-end text-right leading-tight">
+            <a th:if="${usuarioActual != null}"
+               th:href="@{/mi-perfil}"
+               class="hidden sm:flex flex-col items-end text-right leading-tight rounded-lg px-2 py-1 hover:bg-[#878f3c]/20">
                 <span class="text-sm font-medium text-[#faf9fd]" th:text="${usuarioActual.nombreCompleto}">Operador</span>
                 <span class="text-xs text-[#fcf2be]" th:text="'• ' + ${usuarioActual.rol.etiqueta}">• Rol</span>
-            </div>
+            </a>
 
             <form th:action="@{/cerrar-sesion}" method="post">
                 <button type="submit"
@@ -86,7 +88,8 @@
 
                 <nav class="space-y-1.5" aria-label="Módulos del complejo">
                     <a th:href="@{/inicio}"
-                       class="flex min-h-[44px] items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-[#faf9fd] hover:bg-[#878f3c]/25">
+                       th:classappend="${rutaActiva == 'inicio'} ? 'bg-[#878f3c]/30 border-l-4 border-[#fcf2be]' : 'hover:bg-[#878f3c]/25'"
+                       class="flex min-h-[44px] items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-[#faf9fd]">
                         <i data-lucide="layout-dashboard" class="h-4 w-4 text-[#fcf2be]"></i>
                         <span>Inicio</span>
                     </a>
@@ -118,11 +121,22 @@
                         </span>
                         <span class="text-xs text-[#fcf2be]/70">Pronto</span>
                     </span>
-                    <a th:href="@{/cambiar-password}"
-                       class="flex min-h-[44px] items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-[#faf9fd] hover:bg-[#878f3c]/25">
-                        <i data-lucide="key-round" class="h-4 w-4 text-[#fcf2be]"></i>
-                        <span>Mi Contraseña</span>
-                    </a>
+
+                    <div class="my-2 border-t border-[#faf9fd]/15 pt-2 space-y-1.5">
+                        <a sec:authorize="hasRole('SUPER_ADMIN')"
+                           th:href="@{/complejo}"
+                           th:classappend="${rutaActiva == 'complejo'} ? 'bg-[#878f3c]/30 border-l-4 border-[#fcf2be]' : 'hover:bg-[#878f3c]/25'"
+                           class="flex min-h-[44px] items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-[#faf9fd]">
+                            <i data-lucide="building-2" class="h-4 w-4 text-[#fcf2be]"></i>
+                            <span>Config. del Complejo</span>
+                        </a>
+                        <a th:href="@{/mi-perfil}"
+                           th:classappend="${rutaActiva == 'mi-perfil'} ? 'bg-[#878f3c]/30 border-l-4 border-[#fcf2be]' : 'hover:bg-[#878f3c]/25'"
+                           class="flex min-h-[44px] items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-[#faf9fd]">
+                            <i data-lucide="user-cog" class="h-4 w-4 text-[#fcf2be]"></i>
+                            <span>Mi Perfil</span>
+                        </a>
+                    </div>
                 </nav>
             </div>
 
