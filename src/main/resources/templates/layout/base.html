@@ -107,13 +107,19 @@
                         </span>
                         <span class="text-xs text-[#fcf2be]/70">Pronto</span>
                     </span>
-                    <span class="flex min-h-[44px] items-center justify-between rounded-lg px-3 py-2.5 text-sm text-[#faf9fd]/60">
-                        <span class="flex items-center gap-3">
-                            <i data-lucide="map-pinned" class="h-4 w-4"></i>
-                            <span>Canchas y Deportes</span>
-                        </span>
-                        <span class="text-xs text-[#fcf2be]/70">Pronto</span>
-                    </span>
+                    <a th:href="@{/canchas}"
+                       th:classappend="${rutaActiva == 'canchas'} ? 'bg-[#878f3c]/30 border-l-4 border-[#fcf2be]' : 'hover:bg-[#878f3c]/25'"
+                       class="flex min-h-[44px] items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-[#faf9fd]">
+                        <i data-lucide="map-pinned" class="h-4 w-4 text-[#fcf2be]"></i>
+                        <span>Canchas</span>
+                    </a>
+                    <a sec:authorize="hasRole('SUPER_ADMIN')"
+                       th:href="@{/deportes}"
+                       th:classappend="${rutaActiva == 'deportes'} ? 'bg-[#878f3c]/30 border-l-4 border-[#fcf2be]' : 'hover:bg-[#878f3c]/25'"
+                       class="flex min-h-[44px] items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-[#faf9fd]">
+                        <i data-lucide="trophy" class="h-4 w-4 text-[#fcf2be]"></i>
+                        <span>Deportes</span>
+                    </a>
                     <span class="flex min-h-[44px] items-center justify-between rounded-lg px-3 py-2.5 text-sm text-[#faf9fd]/60">
                         <span class="flex items-center gap-3">
                             <i data-lucide="wallet" class="h-4 w-4"></i>

@@ -123,7 +123,7 @@ Dentro de cada módulo funcional (`complejo`, `usuario`, `cliente`, `deporte`, `
    - Toda reserva se vincula a un `Cliente` (`nombre`, `telefono` obligatorio, `email` opcional, `dni` opcional único cuando se informa, observaciones y bandera `activo`).
    - El *drawer* de reserva debe permitir buscar/autocompletar clientes existentes (vía HTMX `GET`) o crear uno nuevo de forma rápida sin abandonar el flujo de reserva.
 3. **Canchas interdisciplinarias (`Cancha` + `CanchaDeporte` + `BloqueoCancha`):**
-   - Una `Cancha` representa un espacio físico específico (cancha, salón deportivo, pileta, etc.) y puede habilitar múltiples `Deporte`s mediante `CanchaDeporte`, definiendo por cada combinación su **valor por hora** (`precioHora`), duración mínima en minutos y estado `activo`.
+   - Una `Cancha` representa un espacio físico específico (cancha, salón deportivo, pileta, etc.) y puede habilitar múltiples `Deporte`s mediante `CanchaDeporte`, definiendo por cada combinación su **duración fija de turno en minutos** (`duracionTurnoMinutos`), el **precio fijo por turno** (`precioTurno`) y su estado `activo`.
    - `BloqueoCancha` permite inhabilitar temporalmente una cancha (mantenimiento, lluvia, evento interno) en un rango `LocalDateTime inicio` / `LocalDateTime fin` con motivo; impide crear o reprogramar turnos que se solapen con un bloqueo activo.
 4. **Horarios individuales por cancha y cruce de medianoche (`HorarioCancha`):**
    - **No existe un horario global del complejo:** cada `Cancha` define su propia grilla horaria por día de la semana (`DayOfWeek`), pudiendo tener días cerrados (`cerrado = true`) mientras otras canchas operan con normalidad.
@@ -131,7 +131,7 @@ Dentro de cada módulo funcional (`complejo`, `usuario`, `cliente`, `deporte`, `
    - Cada `Turno` persiste `LocalDateTime inicio`, `LocalDateTime fin` y `LocalDate fechaOperativa` (fecha de la jornada a la que pertenece el turno, p. ej. un turno de `00:15` a `01:15` dentro de la jornada nocturna del viernes conserva la `fechaOperativa` del viernes).
    - Al validar un intervalo `[inicio, fin)`, el servicio debe verificar tanto la franja operativa del día de `inicio` como el remanente post-medianoche de la jornada del día anterior.
 5. **Cálculo de tarifa base (`precioLista`):**
-   - El `precioLista` se calcula de forma proporcional exacta por minutos a partir del `precioHora` vigente en `CanchaDeporte` (`precioHora * duracionMinutos / 60`, redondeado con `RoundingMode.HALF_UP` a 2 decimales).
+   - El `precioLista` base corresponde al `precioTurno` fijo vigente definido en `CanchaDeporte` para el bloque `duracionTurnoMinutos` configurado (o su múltiplo exacto cuando se reservan bloques consecutivos, redondeado con `RoundingMode.HALF_UP` a 2 decimales).
 6. **Prevención estricta de duplicados:**
    - Prohibido registrar dos canchas con el mismo nombre, dos deportes con el mismo nombre, dos usuarios con el mismo email o documento, dos clientes con el mismo DNI (cuando no es nulo) o teléfono principal duplicado si así se define único, dos alias idénticos o dos cupones con el mismo código (normalizado en mayúsculas).
 7. **Prevención estricta de turnos solapados y Turnos Recurrentes:**

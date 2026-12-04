@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="es"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      layout:decorate="~{layout/base}">
+<head>
+    <title>Canchas</title>
+</head>
+<body>
+<section layout:fragment="contenido" class="space-y-6">
+    <!-- Encabezado y acción principal -->
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+            <h1 class="text-2xl font-bold tracking-tight text-[#602b1f] sm:text-3xl">Canchas</h1>
+            <p class="mt-1 text-sm text-[#45541d]">
+                Espacios deportivos habilitados, disciplinas, tarifas por turno y horarios de funcionamiento.
+            </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+            <a sec:authorize="hasRole('SUPER_ADMIN')"
+               th:href="@{/deportes}"
+               class="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-[#878f3c] bg-[#fcf2be] px-4 py-2.5 text-sm font-semibold text-[#45541d] transition hover:bg-[#878f3c]/20">
+                <i data-lucide="trophy" class="h-4 w-4"></i>
+                <span>Gestionar Deportes</span>
+            </a>
+
+            <a sec:authorize="hasRole('SUPER_ADMIN')"
+               th:href="@{/canchas/nueva}"
+               class="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-[#9d4438] px-4 py-2.5 text-sm font-semibold text-[#faf9fd] transition hover:bg-[#9d4438]/90">
+                <i data-lucide="plus" class="h-4 w-4"></i>
+                <span>+ Nueva Cancha</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Barra de filtros dinámicos con HTMX GET -->
+    <section aria-label="Filtros de canchas"
+             class="estado-borde-aviso rounded-xl border border-[#878f3c]/30 bg-[#fcf2be] p-4 shadow-sm sm:p-5">
+        <form id="form-filtros-canchas"
+              th:action="@{/canchas}"
+              method="get"
+              th:hx-get="@{/canchas}"
+              hx-target="#contenedor-grilla-canchas"
+              hx-swap="innerHTML"
+              hx-push-url="true"
+              hx-trigger="submit, change from:select, keyup changed delay:350ms from:#filtro-texto"
+              class="grid grid-cols-1 gap-3 md:grid-cols-12 md:items-end">
+            <div class="md:col-span-5">
+                <label for="filtro-texto" class="mb-1.5 block text-xs font-semibold text-[#602b1f]">
+                    Buscar por nombre u observaciones
+                </label>
+                <div class="relative">
+                    <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#878f3c]"></i>
+                    <input id="filtro-texto"
+                           name="texto"
+                           type="search"
+                           th:value="${texto}"
+                           placeholder="Ej. Cancha 1, techada, sintético..."
+                           class="min-h-[44px] w-full rounded-lg border border-[#878f3c]/60 bg-[#faf9fd] py-2.5 pr-3.5 pl-9 text-sm text-[#602b1f] placeholder:text-[#602b1f]/50 focus:border-[#602b1f] focus:outline-none focus:ring-2 focus:ring-[#878f3c]/30">
+                </div>
+            </div>
+
+            <div class="md:col-span-3">
+                <label for="filtro-deporte" class="mb-1.5 block text-xs font-semibold text-[#602b1f]">
+                    Deporte
+                </label>
+                <select id="filtro-deporte"
+                        name="deporteId"
+                        class="min-h-[44px] w-full rounded-lg border border-[#878f3c]/60 bg-[#faf9fd] px-3 py-2.5 text-sm text-[#602b1f] focus:border-[#602b1f] focus:outline-none focus:ring-2 focus:ring-[#878f3c]/30">
+                    <option value="">Todos los deportes</option>
+                    <option th:each="dep : ${deportesFiltro}"
+                            th:value="${dep.id}"
+                            th:text="${dep.nombre}"
+                            th:selected="${deporteId != null and deporteId == dep.id}">
+                        Fútbol 5
+                    </option>
+                </select>
+            </div>
+
+            <div class="md:col-span-2">
+                <label for="filtro-estado" class="mb-1.5 block text-xs font-semibold text-[#602b1f]">
+                    Estado
+                </label>
+                <select id="filtro-estado"
+                        name="soloActivas"
+                        class="min-h-[44px] w-full rounded-lg border border-[#878f3c]/60 bg-[#faf9fd] px-3 py-2.5 text-sm text-[#602b1f] focus:border-[#602b1f] focus:outline-none focus:ring-2 focus:ring-[#878f3c]/30">
+                    <option value="" th:selected="${soloActivas == null}">Todas</option>
+                    <option value="true" th:selected="${soloActivas != null and soloActivas}">Solo activas</option>
+                    <option value="false" th:selected="${soloActivas != null and !soloActivas}">Inactivas</option>
+                </select>
+            </div>
+
+            <div class="flex items-center gap-2 md:col-span-2">
+                <button type="submit"
+                        class="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#45541d] px-3.5 py-2 text-sm font-semibold text-[#faf9fd] transition hover:bg-[#45541d]/90">
+                    <i data-lucide="sliders-horizontal" class="h-4 w-4"></i>
+                    <span>Filtrar</span>
+                </button>
+                <a th:href="@{/canchas}"
+                   aria-label="Limpiar filtros"
+                   title="Limpiar filtros"
+                   class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[#878f3c] bg-[#faf9fd] text-[#602b1f] transition hover:bg-[#878f3c]/15">
+                    <i data-lucide="rotate-ccw" class="h-4 w-4"></i>
+                </a>
+            </div>
+        </form>
+    </section>
+
+    <!-- Contenedor actualizado por HTMX GET -->
+    <div id="contenedor-grilla-canchas">
+        <div th:replace="~{cancha/fragments/grilla :: grillaCanchas}"></div>
+    </div>
+
+    <script>
+        function toggleConfirmacionEstadoCancha(id) {
+            const panel = document.getElementById('confirmar-estado-cancha-' + id);
+            if (!panel) return;
+            const estaOculto = panel.classList.contains('hidden');
+            document.querySelectorAll('[data-panel-confirmacion-cancha]').forEach((el) => {
+                if (el.id !== panel.id) {
+                    el.classList.add('hidden');
+                }
+            });
+            if (estaOculto) {
+                panel.classList.remove('hidden');
+            } else {
+                panel.classList.add('hidden');
+            }
+        }
+
+        function cerrarConfirmacionEstadoCancha(id) {
+            const panel = document.getElementById('confirmar-estado-cancha-' + id);
+            panel?.classList.add('hidden');
+        }
+
+        document.body.addEventListener('htmx:afterSwap', (evt) => {
+            if (evt.detail?.target?.id === 'contenedor-grilla-canchas' && window.lucide) {
+                lucide.createIcons();
+            }
+        });
+    </script>
+</section>
+</body>
+</html>
