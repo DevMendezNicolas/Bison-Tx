@@ -3,20 +3,20 @@
 <body>
 <div th:fragment="formularioAlias" class="flex h-full flex-col justify-between">
     <div>
-        <div class="flex items-center justify-between border-b border-[#878f3c]/30 pb-4">
+        <div class="flex items-center justify-between border-b border-niebla/15 pb-4">
             <div>
-                <h3 class="text-lg font-bold text-[#602b1f]"
+                <h3 class="text-lg font-bold text-white"
                     th:text="${aliasForm.id != null} ? 'Editar Alias de Cobro' : 'Nuevo Alias de Cobro'">
                     Alias de Cobro
                 </h3>
-                <p class="mt-0.5 text-xs text-[#45541d]">
+                <p class="mt-0.5 text-xs text-niebla/75">
                     Cuenta habilitada para recibir señas y transferencias.
                 </p>
             </div>
             <button type="button"
                     onclick="cerrarDrawerAlias()"
                     aria-label="Cerrar panel"
-                    class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[#602b1f] hover:bg-[#faf9fd]">
+                    class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-niebla transition hover:bg-pizarra hover:text-white">
                 <i data-lucide="x" class="h-5 w-5"></i>
             </button>
         </div>
@@ -25,22 +25,23 @@
             <input type="hidden" th:field="*{id}">
 
             <div>
-                <label for="alias" class="mb-1.5 block text-sm font-medium text-[#602b1f]">
+                <label for="alias" class="mb-1.5 block text-sm font-medium text-niebla">
                     Alias *
                 </label>
                 <input id="alias"
                        type="text"
                        th:field="*{alias}"
+                       data-drawer-autofocus
                        required
                        placeholder="complejo.bison.mp"
-                       class="min-h-[44px] w-full rounded-lg border border-[#878f3c]/60 bg-[#faf9fd] px-3.5 py-2.5 text-sm text-[#602b1f] focus:border-[#602b1f] focus:outline-none focus:ring-2 focus:ring-[#878f3c]/30">
+                       class="input-uniforme min-h-[44px] w-full rounded-lg border border-niebla/20 bg-pizarra px-3.5 py-2.5 text-sm text-white placeholder-niebla/50 focus:border-coral focus:outline-none focus:ring-2 focus:ring-coral/30">
                 <p th:if="${#fields.hasErrors('alias')}"
                    th:errors="*{alias}"
-                   class="mt-1 text-xs font-medium text-[#9d4438]"></p>
+                   class="mt-1 text-xs font-medium text-coral"></p>
             </div>
 
             <div>
-                <label for="cbuCvu" class="mb-1.5 block text-sm font-medium text-[#602b1f]">
+                <label for="cbuCvu" class="mb-1.5 block text-sm font-medium text-niebla">
                     CBU / CVU (opcional)
                 </label>
                 <input id="cbuCvu"
@@ -48,14 +49,14 @@
                        th:field="*{cbuCvu}"
                        maxlength="22"
                        placeholder="22 dígitos"
-                       class="min-h-[44px] w-full rounded-lg border border-[#878f3c]/60 bg-[#faf9fd] px-3.5 py-2.5 text-sm text-[#602b1f] focus:border-[#602b1f] focus:outline-none focus:ring-2 focus:ring-[#878f3c]/30">
+                       class="input-uniforme min-h-[44px] w-full rounded-lg border border-niebla/20 bg-pizarra px-3.5 py-2.5 text-sm text-white placeholder-niebla/50 focus:border-coral focus:outline-none focus:ring-2 focus:ring-coral/30">
                 <p th:if="${#fields.hasErrors('cbuCvu')}"
                    th:errors="*{cbuCvu}"
-                   class="mt-1 text-xs font-medium text-[#9d4438]"></p>
+                   class="mt-1 text-xs font-medium text-coral"></p>
             </div>
 
             <div>
-                <label for="titular" class="mb-1.5 block text-sm font-medium text-[#602b1f]">
+                <label for="titular" class="mb-1.5 block text-sm font-medium text-niebla">
                     Titular *
                 </label>
                 <input id="titular"
@@ -63,14 +64,14 @@
                        th:field="*{titular}"
                        required
                        placeholder="Nombre del titular"
-                       class="min-h-[44px] w-full rounded-lg border border-[#878f3c]/60 bg-[#faf9fd] px-3.5 py-2.5 text-sm text-[#602b1f] focus:border-[#602b1f] focus:outline-none focus:ring-2 focus:ring-[#878f3c]/30">
+                       class="input-uniforme min-h-[44px] w-full rounded-lg border border-niebla/20 bg-pizarra px-3.5 py-2.5 text-sm text-white placeholder-niebla/50 focus:border-coral focus:outline-none focus:ring-2 focus:ring-coral/30">
                 <p th:if="${#fields.hasErrors('titular')}"
                    th:errors="*{titular}"
-                   class="mt-1 text-xs font-medium text-[#9d4438]"></p>
+                   class="mt-1 text-xs font-medium text-coral"></p>
             </div>
 
             <div>
-                <label for="bancoBilletera" class="mb-1.5 block text-sm font-medium text-[#602b1f]">
+                <label for="bancoBilletera" class="mb-1.5 block text-sm font-medium text-niebla">
                     Banco / Billetera *
                 </label>
                 <input id="bancoBilletera"
@@ -78,28 +79,28 @@
                        th:field="*{bancoBilletera}"
                        required
                        placeholder="Ej. Mercado Pago, Banco Nación"
-                       class="min-h-[44px] w-full rounded-lg border border-[#878f3c]/60 bg-[#faf9fd] px-3.5 py-2.5 text-sm text-[#602b1f] focus:border-[#602b1f] focus:outline-none focus:ring-2 focus:ring-[#878f3c]/30">
+                       class="input-uniforme min-h-[44px] w-full rounded-lg border border-niebla/20 bg-pizarra px-3.5 py-2.5 text-sm text-white placeholder-niebla/50 focus:border-coral focus:outline-none focus:ring-2 focus:ring-coral/30">
                 <p th:if="${#fields.hasErrors('bancoBilletera')}"
                    th:errors="*{bancoBilletera}"
-                   class="mt-1 text-xs font-medium text-[#9d4438]"></p>
+                   class="mt-1 text-xs font-medium text-coral"></p>
             </div>
 
-            <label for="esPrincipal" class="inline-flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm text-[#602b1f]">
+            <label for="esPrincipal" class="inline-flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm text-niebla">
                 <input id="esPrincipal"
                        type="checkbox"
                        th:field="*{esPrincipal}"
-                       class="h-4 w-4 rounded border-[#878f3c] accent-[#45541d]">
+                       class="h-4 w-4 rounded border-niebla/30 bg-pizarra accent-coral">
                 <span>Establecer como alias principal sugerido</span>
             </label>
 
-            <div class="flex flex-col-reverse gap-3 border-t border-[#878f3c]/30 pt-4 sm:flex-row sm:justify-end">
+            <div class="flex flex-col-reverse gap-3 border-t border-niebla/15 pt-4 sm:flex-row sm:justify-end">
                 <button type="button"
                         onclick="cerrarDrawerAlias()"
-                        class="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-[#878f3c] px-4 py-2.5 text-sm font-medium text-[#45541d] hover:bg-[#faf9fd]">
+                        class="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-niebla/25 bg-pizarra px-4 py-2.5 text-sm font-medium text-niebla transition hover:border-niebla/50 hover:text-white">
                     Cancelar
                 </button>
                 <button type="submit"
-                        class="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-[#9d4438] px-5 py-2.5 text-sm font-semibold text-[#faf9fd] transition hover:bg-[#9d4438]/90">
+                        class="bg-cta-coral inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold text-white transition hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-coral/40">
                     <i data-lucide="save" class="h-4 w-4"></i>
                     <span th:text="${aliasForm.id != null} ? 'Guardar cambios' : 'Agregar alias'">Guardar</span>
                 </button>

@@ -7,52 +7,39 @@
     <title>Iniciar Sesión — Bison-tx</title>
 
     <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        alabastro: '#faf9fd',
-                        crema: '#fcf2be',
-                        espresso: '#602b1f',
-                        arcilla: '#9d4438',
-                        oliva: '#45541d',
-                        salvia: '#878f3c'
-                    }
-                }
-            }
-        }
-    </script>
+    <script th:src="@{/js/tailwind-config.js}"></script>
     <link rel="stylesheet" th:href="@{/css/main.css}">
     <script src="https://unpkg.com/lucide@0.474.0/dist/umd/lucide.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js" defer></script>
+    <script th:src="@{/js/ui.js}" defer></script>
 </head>
 
-<body class="min-h-screen overflow-x-hidden bg-[#faf9fd] text-[#602b1f] antialiased">
+<body class="min-h-screen overflow-x-hidden bg-pizarra text-niebla antialiased">
 
     <div class="grid min-h-screen grid-cols-1 lg:grid-cols-12">
         <!-- Columna izquierda: formulario responsive (Mobile, Tablet y Desktop) -->
-        <main class="flex flex-col justify-between px-5 py-6 sm:px-10 sm:py-10 lg:col-span-5 lg:px-12 xl:px-16">
+        <main class="flex flex-col justify-between bg-pizarra px-5 py-6 sm:px-10 sm:py-10 lg:col-span-5 lg:px-12 xl:px-16">
             <!-- Encabezado compacto con marca -->
             <div class="login-stagger flex items-center justify-between">
                 <div class="flex items-center gap-3">
+                    <span class="flex h-10 w-10 items-center justify-center rounded-lg border border-coral/40 bg-abismo text-base font-bold text-coral">
+                        B
+                    </span>
                     <div>
-                        <p class="text-lg font-bold tracking-tight text-[#9d4438] ">Bison-tx</p>
-                        <p class="text-xs text-[#45541d] font-semibold ">Complejo Deportivo</p>
+                        <p class="text-lg font-bold tracking-tight text-white">Bison-<span class="text-coral">tx</span></p>
+                        <p class="text-xs font-semibold text-niebla/75">Complejo Deportivo</p>
                     </div>
                 </div>
-                <span class="text-xs font-medium text-[#45541d] lg:hidden">• Acceso Interno</span>
+                <span class="text-xs font-medium text-estadoOk lg:hidden">• Acceso Interno</span>
             </div>
 
-            <!-- Franja visual compacta solo para tablet/mobile opcional y elegante -->
-            <div
-                class="login-stagger my-5 overflow-hidden rounded-xl border border-[#878f3c]/30 bg-[#fcf2be] lg:hidden">
+            <!-- Franja visual compacta solo para tablet/mobile -->
+            <div class="login-stagger my-5 overflow-hidden rounded-xl border border-niebla/15 bg-acero lg:hidden">
                 <div class="relative h-32 sm:h-40">
                     <img th:src="@{/images/login-hero.jpg}" alt="Canchas del complejo deportivo Bison-tx"
                         class="h-full w-full object-cover">
-                    <div class="absolute inset-0 bg-gradient-to-t from-[#602b1f]/80 via-[#602b1f]/30 to-transparent">
-                    </div>
-                    <p class="absolute bottom-3 left-4 right-4 text-sm font-medium text-[#faf9fd]">
+                    <div class="absolute inset-0 bg-gradient-to-t from-abismo/90 via-pizarra/70 to-coral/25"></div>
+                    <p class="absolute bottom-3 left-4 right-4 text-sm font-medium text-white">
                         Gestión integral de turnos, canchas y caja diaria
                     </p>
                 </div>
@@ -61,8 +48,8 @@
             <!-- Formulario central -->
             <div class="mx-auto w-full max-w-md py-2 lg:py-8">
                 <div class="login-stagger mb-6">
-                    <h1 class="text-2xl font-bold tracking-tight text-[#602b1f] sm:text-3xl">Iniciar Sesión</h1>
-                    <p class="mt-1.5 text-sm text-[#45541d]">
+                    <h1 class="text-2xl font-bold tracking-tight text-white sm:text-3xl">Iniciar Sesión</h1>
+                    <p class="mt-1.5 text-sm text-niebla/80">
                         Ingresá con tus credenciales asignadas para operar en el complejo.
                     </p>
                 </div>
@@ -71,55 +58,55 @@
 
                 <form th:action="@{/login}" th:object="${loginForm}" method="post" class="space-y-5" novalidate>
                     <div class="login-stagger">
-                        <label for="email" class="mb-1.5 block text-sm font-medium text-[#602b1f]">
+                        <label for="email" class="mb-1.5 block text-sm font-medium text-niebla">
                             Correo Electrónico
                         </label>
                         <div class="relative">
                             <span
-                                class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-[#878f3c]">
+                                class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-niebla/60">
                                 <i data-lucide="mail" class="h-4 w-4"></i>
                             </span>
                             <input id="email" type="email" th:field="*{email}" autocomplete="email" required
                                 placeholder="operador@complejo.com"
-                                class="min-h-[44px] w-full rounded-lg border border-[#878f3c]/60 bg-[#faf9fd] py-2.5 pl-10 pr-4 text-sm text-[#602b1f] placeholder-[#602b1f]/45 focus:border-[#602b1f] focus:outline-none focus:ring-2 focus:ring-[#878f3c]/30">
+                                class="input-uniforme min-h-[44px] w-full rounded-lg border border-niebla/20 bg-pizarra py-2.5 pl-10 pr-4 text-sm text-white placeholder-niebla/50 focus:border-coral focus:outline-none focus:ring-2 focus:ring-coral/30">
                         </div>
                         <p th:if="${#fields.hasErrors('email')}" th:errors="*{email}"
-                            class="mt-1.5 text-xs font-medium text-[#9d4438]"></p>
+                            class="mt-1.5 text-xs font-medium text-coral"></p>
                     </div>
 
                     <div class="login-stagger">
-                        <label for="password" class="mb-1.5 block text-sm font-medium text-[#602b1f]">
+                        <label for="password" class="mb-1.5 block text-sm font-medium text-niebla">
                             Contraseña
                         </label>
                         <div class="relative">
                             <span
-                                class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-[#878f3c]">
+                                class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-niebla/60">
                                 <i data-lucide="lock" class="h-4 w-4"></i>
                             </span>
                             <input id="password" type="password" th:field="*{password}" autocomplete="current-password"
                                 required placeholder="Ingresá tu contraseña"
-                                class="min-h-[44px] w-full rounded-lg border border-[#878f3c]/60 bg-[#faf9fd] py-2.5 pl-10 pr-12 text-sm text-[#602b1f] placeholder-[#602b1f]/45 focus:border-[#602b1f] focus:outline-none focus:ring-2 focus:ring-[#878f3c]/30">
-                            <button type="button" id="btn-toggle-password" aria-label="Mostrar u ocultar contraseña"
-                                class="absolute inset-y-0 right-0 flex min-w-[44px] items-center justify-center text-[#878f3c] hover:text-[#602b1f]">
-                                <i id="icono-ojo" data-lucide="eye" class="h-4 w-4"></i>
+                                class="input-uniforme min-h-[44px] w-full rounded-lg border border-niebla/20 bg-pizarra py-2.5 pl-10 pr-12 text-sm text-white placeholder-niebla/50 focus:border-coral focus:outline-none focus:ring-2 focus:ring-coral/30">
+                            <button type="button" data-toggle-password="password" aria-label="Mostrar u ocultar contraseña"
+                                class="absolute inset-y-0 right-0 flex min-w-[44px] items-center justify-center text-niebla/70 transition hover:text-white">
+                                <i data-password-icon data-lucide="eye" class="h-4 w-4"></i>
                             </button>
                         </div>
                         <p th:if="${#fields.hasErrors('password')}" th:errors="*{password}"
-                            class="mt-1.5 text-xs font-medium text-[#9d4438]"></p>
+                            class="mt-1.5 text-xs font-medium text-coral"></p>
                     </div>
 
                     <div class="login-stagger flex items-center justify-between">
                         <label for="recordarme"
-                            class="inline-flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm text-[#602b1f]">
+                            class="inline-flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm text-niebla">
                             <input id="recordarme" type="checkbox" th:field="*{recordarme}"
-                                class="h-4 w-4 rounded border-[#878f3c] text-[#45541d] accent-[#45541d]">
+                                class="h-4 w-4 rounded border-niebla/30 bg-pizarra accent-coral">
                             <span>Recuérdame (7 días)</span>
                         </label>
                     </div>
 
                     <div class="login-stagger pt-1">
                         <button type="submit"
-                            class="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-lg bg-[#9d4438] px-5 py-3 text-sm font-semibold text-[#faf9fd] shadow-sm transition hover:bg-[#9d4438]/90 focus:outline-none focus:ring-2 focus:ring-[#9d4438]/40">
+                            class="bg-cta-coral flex min-h-[48px] w-full items-center justify-center gap-2 rounded-lg px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-coral/40">
                             <span>Iniciar Sesión</span>
                             <i data-lucide="arrow-right" class="h-4 w-4"></i>
                         </button>
@@ -128,45 +115,40 @@
 
                 <!-- Nota administrativa (sin registro público ni OAuth externo) -->
                 <div
-                    class="login-stagger estado-borde-aviso mt-6 rounded-lg bg-[#fcf2be] px-4 py-3 text-sm leading-relaxed text-[#602b1f]">
-                    <span class="font-semibold text-[#45541d]">¿Olvidaste tu contraseña?</span>
+                    class="login-stagger superficie-card estado-borde-aviso mt-6 rounded-lg bg-acero px-4 py-3 text-sm leading-relaxed text-niebla">
+                    <span class="font-semibold text-estadoAviso">¿Olvidaste tu contraseña?</span>
                     Solicitá el blanqueo de credenciales directamente al Super Administrador del complejo.
                 </div>
             </div>
 
             <!-- Pie de página -->
-            <footer class="login-stagger pt-6 text-center text-xs text-[#602b1f]/75 lg:text-left">
+            <footer class="login-stagger pt-6 text-center text-xs text-niebla/60 lg:text-left">
                 © 2026 Bison-tx · Administración Integral de Complejo Deportivo.
             </footer>
         </main>
 
         <!-- Columna derecha: panel visual hero solo en Desktop (lg+) -->
         <aside
-            class="relative hidden overflow-hidden bg-[#602b1f] lg:col-span-7 lg:flex lg:flex-col lg:justify-between">
+            class="relative hidden overflow-hidden bg-abismo lg:col-span-7 lg:flex lg:flex-col lg:justify-between">
             <img th:src="@{/images/login-hero.jpg}" alt="Instalaciones del complejo deportivo Bison-tx"
                 class="absolute inset-0 h-full w-full object-cover">
-            <div class="absolute inset-0 bg-gradient-to-br from-[#602b1f]/85 via-[#602b1f]/55 to-[#45541d]/75"></div>
+            <div class="absolute inset-0 bg-gradient-to-br from-abismo/90 via-pizarra/70 to-coral/25"></div>
 
             <!-- Mensaje principal superior -->
             <div class="relative z-10 max-w-xl p-12 xl:p-16">
-                <h2 class="mt-3 text-3xl font-bold leading-tight text-[#faf9fd] xl:text-4xl">
+                <h2 class="mt-3 text-3xl font-bold leading-tight text-white xl:text-4xl">
                     Control total de tus canchas, reservas y caja en tiempo real
                 </h2>
-                <p class="mt-4 text-base leading-relaxed text-[#faf9fd]/90">
+                <p class="mt-4 text-base leading-relaxed text-niebla">
                     Administrá grillas horarias interdisciplinarias, señas, cupones de descuento y arqueos diarios sin
                     fricciones.
                 </p>
             </div>
-
-
         </aside>
     </div>
 
     <script>
         document.addEventListener('DOMContentLoaded', () => {
-            if (window.lucide) {
-                lucide.createIcons();
-            }
             if (window.gsap) {
                 gsap.from('.login-stagger', {
                     y: 12,
@@ -177,20 +159,6 @@
                     clearProps: 'transform,opacity'
                 });
             }
-
-            const inputPassword = document.getElementById('password');
-            const btnToggle = document.getElementById('btn-toggle-password');
-            const iconoOjo = document.getElementById('icono-ojo');
-
-            btnToggle?.addEventListener('click', () => {
-                if (!inputPassword) return;
-                const mostrar = inputPassword.type === 'password';
-                inputPassword.type = mostrar ? 'text' : 'password';
-                if (iconoOjo) {
-                    iconoOjo.setAttribute('data-lucide', mostrar ? 'eye-off' : 'eye');
-                    if (window.lucide) lucide.createIcons();
-                }
-            });
         });
     </script>
 </body>
