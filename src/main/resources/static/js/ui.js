@@ -52,6 +52,7 @@
         if (!drawer) return;
         const backdrop = obtenerBackdropDrawer(drawer, backdropRef);
 
+        drawer.removeAttribute('inert');
         drawer.classList.remove('translate-x-full');
         drawer.classList.add('translate-x-0');
         drawer.setAttribute('data-drawer-open', 'true');
@@ -66,6 +67,10 @@
         if (!drawer) return;
         const backdrop = obtenerBackdropDrawer(drawer, backdropRef);
 
+        if (document.activeElement instanceof HTMLElement && drawer.contains(document.activeElement)) {
+            document.activeElement.blur();
+        }
+        drawer.setAttribute('inert', '');
         drawer.classList.add('translate-x-full');
         drawer.classList.remove('translate-x-0');
         drawer.setAttribute('data-drawer-open', 'false');
@@ -86,6 +91,8 @@
     window.cerrarDrawerDeporte = () => cerrarDrawer('drawer-deporte', 'drawer-deporte-backdrop');
     window.abrirDrawerAlias = () => abrirDrawer('drawer-alias', 'drawer-alias-backdrop');
     window.cerrarDrawerAlias = () => cerrarDrawer('drawer-alias', 'drawer-alias-backdrop');
+    window.abrirDrawerTurno = () => abrirDrawer('drawer-turno', 'drawer-turno-backdrop');
+    window.cerrarDrawerTurno = () => cerrarDrawer('drawer-turno', 'drawer-turno-backdrop');
 
     document.addEventListener('click', (evt) => {
         const target = evt.target;
@@ -184,13 +191,25 @@
         }
     });
 
+    document.addEventListener('transitionend', (evt) => {
+        const panel = evt.target;
+        if (!(panel instanceof HTMLElement)) return;
+        if (!panel.matches('[data-drawer-panel][data-drawer-clear-on-close="true"]')) return;
+        if (panel.getAttribute('data-drawer-open') === 'false') {
+            const contenido = panel.querySelector('[data-drawer-content]');
+            if (contenido) {
+                contenido.innerHTML = '';
+            }
+        }
+    });
+
     document.addEventListener('htmx:afterSwap', (evt) => {
         if (window.lucide) {
             window.lucide.createIcons();
         }
         const swapTarget = evt.detail?.target;
         const drawerPanel = swapTarget?.closest?.('[data-drawer-panel]');
-        if (drawerPanel) {
+        if (drawerPanel && swapTarget?.hasAttribute?.('data-drawer-content')) {
             abrirDrawer(drawerPanel);
         }
     });

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="resultadosBusqueda">
+    <div th:if="${#lists.isEmpty(clientesEncontrados) and !#strings.isEmpty(terminoBusqueda) and #strings.length(terminoBusqueda) >= 2}"
+         class="mt-2 rounded-lg border border-niebla/15 bg-pizarra px-3 py-2 text-xs text-niebla/80">
+        No se encontraron clientes existentes con ese criterio. Completá los datos debajo para registrarlo automáticamente.
+    </div>
+
+    <div th:if="${!#lists.isEmpty(clientesEncontrados)}"
+         class="mt-2 divide-y divide-niebla/10 overflow-hidden rounded-lg border border-niebla/20 bg-pizarra">
+        <button th:each="cli : ${clientesEncontrados}"
+                type="button"
+                th:data-cli-id="${cli.id}"
+                th:data-cli-nombre="${cli.nombre}"
+                th:data-cli-apellido="${cli.apellido}"
+                th:data-cli-telefono="${cli.telefono}"
+                th:data-cli-email="${cli.email}"
+                th:data-cli-dni="${cli.dni}"
+                onclick="seleccionarClienteExistente(this.dataset.cliId, this.dataset.cliNombre, this.dataset.cliApellido, this.dataset.cliTelefono, this.dataset.cliEmail, this.dataset.cliDni)"
+                class="flex min-h-[44px] w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs transition hover:bg-acero">
+            <div class="min-w-0">
+                <p class="truncate font-semibold text-white" th:text="${cli.nombreCompleto}">Juan Pérez</p>
+                <p class="text-niebla/80" th:text="${cli.telefono} + (${cli.dni != null} ? ' · DNI ' + ${cli.dni} : '')">11-5555-1234</p>
+            </div>
+            <span class="shrink-0 font-semibold text-estadoOk">Usar</span>
+        </button>
+    </div>
+</div>
+
+<div th:fragment="alertaTelefono">
+    <div th:if="${clienteCoincidente != null}"
+         class="estado-borde-aviso mt-2 flex flex-col gap-2 rounded-lg border border-estadoAviso/40 bg-pizarra p-3 text-xs sm:flex-row sm:items-center sm:justify-between">
+        <div class="min-w-0">
+            <p class="font-semibold text-estadoAviso">Cliente ya registrado con este teléfono</p>
+            <p class="mt-0.5 text-white"
+               th:text="${clienteCoincidente.nombreCompleto} + ' · ' + ${clienteCoincidente.telefono}">
+                Juan Pérez · 11-5555-1234
+            </p>
+        </div>
+        <button type="button"
+                th:data-cli-id="${clienteCoincidente.id}"
+                th:data-cli-nombre="${clienteCoincidente.nombre}"
+                th:data-cli-apellido="${clienteCoincidente.apellido}"
+                th:data-cli-telefono="${clienteCoincidente.telefono}"
+                th:data-cli-email="${clienteCoincidente.email}"
+                th:data-cli-dni="${clienteCoincidente.dni}"
+                onclick="seleccionarClienteExistente(this.dataset.cliId, this.dataset.cliNombre, this.dataset.cliApellido, this.dataset.cliTelefono, this.dataset.cliEmail, this.dataset.cliDni)"
+                class="inline-flex min-h-[40px] shrink-0 items-center justify-center rounded-lg border border-estadoOk/60 bg-acero px-3 py-1.5 font-semibold text-estadoOk transition hover:bg-estadoOk/15">
+            Usar este cliente
+        </button>
+    </div>
+</div>
+</body>
+</html>

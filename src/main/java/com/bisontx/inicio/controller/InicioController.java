@@ -6,6 +6,7 @@ import com.bisontx.complejo.model.dto.AliasPagoView;
 import com.bisontx.complejo.model.dto.ConfiguracionComplejoForm;
 import com.bisontx.complejo.service.ComplejoService;
 import com.bisontx.deporte.service.DeporteService;
+import com.bisontx.turno.service.TurnoService;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Controller;
@@ -19,15 +20,18 @@ public class InicioController {
 	private final ComplejoService complejoService;
 	private final CanchaService canchaService;
 	private final DeporteService deporteService;
+	private final TurnoService turnoService;
 
 	public InicioController(
 		ComplejoService complejoService,
 		CanchaService canchaService,
-		DeporteService deporteService
+		DeporteService deporteService,
+		TurnoService turnoService
 	) {
 		this.complejoService = complejoService;
 		this.canchaService = canchaService;
 		this.deporteService = deporteService;
+		this.turnoService = turnoService;
 	}
 
 	@GetMapping("/inicio")
@@ -45,6 +49,7 @@ public class InicioController {
 		long cantidadDeportesActivos = deporteService
 			.listarPaginado(null, true, PageRequest.of(0, 1))
 			.getTotalElements();
+		long cantidadTurnosHoy = turnoService.contarTurnosActivosDeHoy();
 
 		model.addAttribute("rutaActiva", "inicio");
 		model.addAttribute("nombreComplejo", configuracion.nombre());
@@ -52,6 +57,7 @@ public class InicioController {
 		model.addAttribute("cantidadAliasActivos", cantidadAliasActivos);
 		model.addAttribute("cantidadCanchasActivas", cantidadCanchasActivas);
 		model.addAttribute("cantidadDeportesActivos", cantidadDeportesActivos);
+		model.addAttribute("cantidadTurnosHoy", cantidadTurnosHoy);
 
 		if (denegado != null) {
 			model.addAttribute("bannerTipo", "error");

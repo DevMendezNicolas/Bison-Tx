@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="drawerDetalleTurno" class="space-y-5">
+    <!-- Encabezado -->
+    <div class="flex items-start justify-between gap-3 border-b border-niebla/15 pb-4">
+        <div class="min-w-0">
+            <p class="text-xs font-semibold uppercase tracking-wider text-niebla/75"
+               th:text="${detalle.canchaNombre} + ' · ' + ${detalle.deporteNombre}">
+                Cancha 1 · Fútbol 5
+            </p>
+            <h2 class="mt-0.5 text-lg font-bold text-white" th:text="${detalle.clienteNombreCompleto}">
+                Juan Pérez
+            </h2>
+            <p class="mt-0.5 text-xs text-niebla"
+               th:text="${#temporals.format(detalle.fechaOperativa, 'dd/MM/yyyy')} + ' · ' + ${#temporals.format(detalle.horaInicio, 'HH:mm')} + ' a ' + ${#temporals.format(detalle.horaFin, 'HH:mm')} + (${detalle.finalizaDiaSiguiente} ? ' (+1d)' : '') + ' (' + ${detalle.duracionMinutos} + ' min)'">
+                07/12/2026 · 15:00 a 16:00 (60 min)
+            </p>
+        </div>
+        <button type="button"
+                onclick="cerrarDrawerTurno()"
+                aria-label="Cerrar panel"
+                class="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg text-niebla transition hover:bg-pizarra hover:text-white">
+            <i data-lucide="x" class="h-5 w-5"></i>
+        </button>
+    </div>
+
+    <!-- Estados y contacto -->
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div class="rounded-lg border border-niebla/15 bg-pizarra p-3 text-xs">
+            <p class="text-niebla/70">Contacto del cliente</p>
+            <p class="mt-1 font-semibold text-white" th:text="${detalle.clienteTelefono}">11 5555-1234</p>
+            <p th:if="${detalle.clienteEmail != null}" class="text-niebla/80" th:text="${detalle.clienteEmail}">mail@ejemplo.com</p>
+            <p th:if="${detalle.clienteDni != null}" class="text-niebla/80" th:text="'DNI: ' + ${detalle.clienteDni}">DNI</p>
+        </div>
+        <div class="rounded-lg border border-niebla/15 bg-pizarra p-3 text-xs">
+            <p class="text-niebla/70">Estado del turno</p>
+            <p class="mt-1 font-semibold"
+               th:classappend="${detalle.finalizado} ? 'text-estadoOk' : (${detalle.enCurso} ? 'text-estadoAviso' : (${detalle.estado.name() == 'CANCELADO'} ? 'text-coral' : 'text-white'))"
+               th:text="'• ' + ${detalle.estadoVisualEtiqueta}">• Confirmado</p>
+            <p class="mt-0.5 font-semibold"
+               th:classappend="${detalle.estadoPago.name() == 'PAGADO'} ? 'text-estadoOk' : (${detalle.estadoPago.name() == 'SENADO'} ? 'text-estadoAviso' : 'text-coral')"
+               th:text="'• Pago: ' + ${detalle.estadoPago.etiqueta}">• Pago: Señado</p>
+            <p th:if="${detalle.esSemanal}"
+               class="mt-0.5 text-niebla/85"
+               th:text="'• Serie semanal (' + ${detalle.ordenSerie} + ' de ' + ${detalle.totalSerie} + ')'">
+                • Serie semanal (1 de 4)
+            </p>
+        </div>
+    </div>
+
+    <!-- AVISO DE ÚLTIMA FECHA DE SERIE SEMANAL + EXTENSIÓN -->
+    <div th:if="${detalle.esUltimaFechaSerie}"
+         class="estado-borde-aviso rounded-lg border border-estadoAviso/40 bg-pizarra p-4 space-y-3">
+        <div>
+            <p class="text-xs font-bold uppercase tracking-wider text-estadoAviso">
+                • Última fecha de esta serie semanal (<span th:text="${detalle.ordenSerie} + '/' + ${detalle.totalSerie}">5/5</span>)
+            </p>
+            <p class="mt-1 text-xs leading-relaxed text-niebla">
+                Este turno corresponde a la última reserva agendada de la serie. Podés extenderlo ahora manteniendo cancha, día, horario y deporte.
+            </p>
+        </div>
+        <form th:action="@{/turnos/{id}/extender-serie(id=${detalle.id})}"
+              method="post"
+              class="flex flex-col gap-2 sm:flex-row sm:items-end">
+            <input type="hidden" name="canchaId" th:value="${detalle.canchaId}">
+            <input type="hidden" name="fechaInicioAgenda" th:value="${fechaInicioAgenda}">
+            <div class="flex-1">
+                <label for="extender-semanas" class="mb-1 block text-xs font-semibold text-niebla">Extender por cuántas semanas</label>
+                <input id="extender-semanas"
+                       name="cantidadSemanas"
+                       type="number"
+                       min="1"
+                       max="24"
+                       value="4"
+                       required
+                       class="input-uniforme min-h-[44px] w-full rounded-lg border px-3 py-2 text-sm">
+            </div>
+            <button type="submit"
+                    class="bg-cta-coral inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold shadow-sm">
+                <i data-lucide="calendar-range" class="h-4 w-4"></i>
+                <span>Extender serie</span>
+            </button>
+        </form>
+    </div>
+
+    <!-- Resumen financiero -->
+    <div class="rounded-lg border border-niebla/15 bg-pizarra p-4">
+        <div class="grid grid-cols-3 gap-2 text-center">
+            <div>
+                <p class="text-[11px] text-niebla/75">Total</p>
+                <p class="mt-0.5 text-sm font-bold text-white"
+                   th:text="'$' + ${#numbers.formatDecimal(detalle.precioFinal, 1, 'POINT', 2, 'COMMA')}">$25.000,00</p>
+            </div>
+            <div>
+                <p class="text-[11px] text-niebla/75">Abonado</p>
+                <p class="mt-0.5 text-sm font-bold text-estadoOk"
+                   th:text="'$' + ${#numbers.formatDecimal(detalle.montoPagado, 1, 'POINT', 2, 'COMMA')}">$7.500,00</p>
+            </div>
+            <div>
+                <p class="text-[11px] text-niebla/75">Saldo adeudado</p>
+                <p class="mt-0.5 text-sm font-bold"
+                   th:classappend="${detalle.saldoPendiente.compareTo(T(java.math.BigDecimal).ZERO) > 0} ? 'text-coral' : 'text-estadoOk'"
+                   th:text="'$' + ${#numbers.formatDecimal(detalle.saldoPendiente, 1, 'POINT', 2, 'COMMA')}">$17.500,00</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cargar saldo adeudado -->
+    <div th:if="${detalle.estado.name() != 'CANCELADO' and detalle.saldoPendiente.compareTo(T(java.math.BigDecimal).ZERO) > 0}"
+         class="estado-borde-ok rounded-lg border border-niebla/15 bg-pizarra p-4 space-y-3">
+        <h3 class="text-sm font-bold text-white">Cargar pago / Saldar adeudado</h3>
+        <form th:action="@{/turnos/{id}/pagos(id=${detalle.id})}" method="post" class="space-y-3">
+            <input type="hidden" name="canchaId" th:value="${detalle.canchaId}">
+            <input type="hidden" name="fechaInicioAgenda" th:value="${fechaInicioAgenda}">
+
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                    <label for="saldo-monto" class="mb-1 block text-xs font-semibold text-niebla">Monto a cobrar ($)</label>
+                    <input id="saldo-monto"
+                           name="monto"
+                           type="number"
+                           step="0.01"
+                           min="0.01"
+                           th:max="${detalle.saldoPendiente}"
+                           th:value="${detalle.saldoPendiente}"
+                           required
+                           class="input-uniforme min-h-[44px] w-full rounded-lg border px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label for="saldo-medio-pago" class="mb-1 block text-xs font-semibold text-niebla">Medio de pago</label>
+                    <select id="saldo-medio-pago"
+                            name="medioPago"
+                            class="input-uniforme min-h-[44px] w-full rounded-lg border px-3 py-2 text-sm">
+                        <option th:each="mp : ${mediosPago}" th:value="${mp.name()}" th:text="${mp.etiqueta}">Efectivo</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="saldo-panel-alias" class="hidden">
+                <label for="saldo-alias" class="mb-1 block text-xs font-semibold text-niebla">Alias de cobro</label>
+                <select id="saldo-alias"
+                        name="aliasPagoId"
+                        class="input-uniforme min-h-[44px] w-full rounded-lg border px-3 py-2 text-sm">
+                    <option value="">Seleccioná un alias</option>
+                    <option th:each="al : ${aliasActivos}"
+                            th:value="${al.id}"
+                            th:selected="${aliasPrincipalId != null and aliasPrincipalId == al.id}"
+                            th:text="${al.alias} + (${al.esPrincipal} ? ' (Principal)' : '')">alias</option>
+                </select>
+            </div>
+
+            <div>
+                <label for="saldo-motivo" class="mb-1 block text-xs font-semibold text-niebla">Detalle (opcional)</label>
+                <input id="saldo-motivo"
+                       name="motivo"
+                       type="text"
+                       maxlength="255"
+                       placeholder="Ej. Saldo en cancha"
+                       class="input-uniforme min-h-[44px] w-full rounded-lg border px-3 py-2 text-sm">
+            </div>
+
+            <button type="submit"
+                    class="bg-cta-coral inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold shadow-sm">
+                <i data-lucide="wallet" class="h-4 w-4"></i>
+                <span>Registrar Cobro</span>
+            </button>
+        </form>
+    </div>
+
+    <!-- Historial inmutable de movimientos de Pago -->
+    <div th:if="${!#lists.isEmpty(detalle.pagos)}" class="space-y-2">
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-niebla/80">Movimientos registrados</h3>
+        <ul class="divide-y divide-niebla/10 rounded-lg border border-niebla/15 bg-pizarra">
+            <li th:each="pago : ${detalle.pagos}" class="flex items-center justify-between gap-2 px-3 py-2.5 text-xs">
+                <div class="min-w-0">
+                    <p class="font-semibold text-white">
+                        <span th:text="${pago.medioPagoEtiqueta}">Efectivo</span>
+                        <span th:if="${pago.aliasDestino != null}" class="text-niebla/80" th:text="' · ' + ${pago.aliasDestino}"></span>
+                    </p>
+                    <p class="text-[11px] text-niebla/75"
+                       th:text="${#temporals.format(pago.fechaMovimiento, 'dd/MM HH:mm')} + ' · ' + ${pago.operadorNombre} + (${pago.motivo != null} ? ' · ' + ${pago.motivo} : '')">
+                        07/12 14:30 · Operador
+                    </p>
+                </div>
+                <span class="shrink-0 font-bold"
+                      th:classappend="${pago.tipoMovimiento.name() == 'INGRESO'} ? 'text-estadoOk' : 'text-coral'"
+                      th:text="(${pago.tipoMovimiento.name() == 'INGRESO'} ? '+$' : '-$') + ${#numbers.formatDecimal(pago.monto, 1, 'POINT', 2, 'COMMA')}">
+                    +$7.500,00
+                </span>
+            </li>
+        </ul>
+    </div>
+
+    <!-- Observaciones del turno -->
+    <div th:if="${!#strings.isEmpty(detalle.observaciones)}"
+         class="rounded-lg border border-niebla/15 bg-pizarra p-3 text-xs text-niebla">
+        <p class="font-semibold text-white">Observaciones</p>
+        <p class="mt-1 leading-relaxed" th:text="${detalle.observaciones}">Notas del turno.</p>
+    </div>
+
+    <!-- Aviso de solo lectura operativa para turnos finalizados (RECEPCIONISTA / ENCARGADO) -->
+    <div th:if="${detalle.estado.name() != 'CANCELADO' and detalle.finalizado and !detalle.puedeEditarOCancelar}"
+         class="estado-borde-aviso border-t border-niebla/15 pt-4">
+        <div class="rounded-lg border border-niebla/15 bg-pizarra p-3.5 text-xs leading-relaxed text-niebla">
+            <p class="font-semibold text-estadoAviso">• Turno finalizado (solo lectura operativa)</p>
+            <p class="mt-1">
+                Este turno ya concluyó y no puede modificarse ni cancelarse. Si queda saldo pendiente, podés registrar el cobro arriba.
+            </p>
+        </div>
+    </div>
+
+    <!-- Modificar / Reprogramar y Cancelar turno (paneles inline unificados, cero modales) -->
+    <div th:if="${detalle.puedeEditarOCancelar}"
+         class="space-y-3 border-t border-niebla/15 pt-4">
+        <div th:if="${detalle.finalizado}"
+             class="estado-borde-aviso rounded-lg border border-estadoAviso/30 bg-pizarra p-3 text-xs leading-relaxed text-niebla">
+            <span class="font-semibold text-estadoAviso">• Turno finalizado:</span>
+            modificación y cancelación habilitadas solo para Super Administrador por corrección administrativa.
+        </div>
+
+        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <button type="button"
+                    data-confirm-toggle="panel-editar-turno"
+                    aria-expanded="false"
+                    class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-niebla/25 bg-pizarra px-3.5 py-2 text-xs font-semibold text-white transition hover:border-coral/70">
+                <i data-lucide="pencil" class="h-3.5 w-3.5"></i>
+                <span>Modificar Turno</span>
+            </button>
+
+            <button type="button"
+                    data-confirm-toggle="panel-cancelar-turno"
+                    aria-expanded="false"
+                    class="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-coral/60 bg-pizarra px-3.5 py-2 text-xs font-semibold text-coral transition hover:bg-coral/15">
+                <i data-lucide="x-circle" class="h-3.5 w-3.5"></i>
+                <span>Cancelar Turno</span>
+            </button>
+        </div>
+
+        <!-- Panel inline: Modificar / Reprogramar -->
+        <div id="panel-editar-turno"
+             data-confirm-panel="true"
+             class="estado-borde-aviso hidden rounded-lg border border-niebla/20 bg-pizarra p-4 space-y-3">
+            <div class="flex items-center justify-between">
+                <h4 class="text-sm font-bold text-white">Modificar / Reprogramar</h4>
+                <button type="button" data-confirm-close="panel-editar-turno" class="text-xs text-niebla hover:text-white">Cerrar</button>
+            </div>
+
+            <form th:action="@{/turnos/{id}/reprogramar(id=${detalle.id})}" method="post" class="space-y-3">
+                <input type="hidden" name="canchaId" th:value="${detalle.canchaId}">
+                <input type="hidden" name="fechaInicioAgenda" th:value="${fechaInicioAgenda}">
+                <input type="hidden" name="_aplicarAFuturosSerie" value="on">
+
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                        <label for="edit-fecha" class="mb-1 block text-xs font-semibold text-niebla">Nueva fecha</label>
+                        <input id="edit-fecha"
+                               name="fechaOperativa"
+                               type="date"
+                               th:value="${detalle.fechaOperativa}"
+                               required
+                               class="input-uniforme min-h-[44px] w-full rounded-lg border px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label for="edit-hora" class="mb-1 block text-xs font-semibold text-niebla">Nueva hora inicio</label>
+                        <input id="edit-hora"
+                               name="horaInicio"
+                               type="time"
+                               step="900"
+                               th:value="${#temporals.format(detalle.horaInicio, 'HH:mm')}"
+                               required
+                               class="input-uniforme min-h-[44px] w-full rounded-lg border px-3 py-2 text-sm">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-12">
+                    <div class="sm:col-span-8">
+                        <label for="edit-deporte" class="mb-1 block text-xs font-semibold text-niebla">Deporte</label>
+                        <select id="edit-deporte"
+                                name="deporteId"
+                                class="input-uniforme min-h-[44px] w-full rounded-lg border px-3 py-2 text-sm">
+                            <option th:each="dep : ${detalle.deportesCancha}"
+                                    th:value="${dep.deporteId}"
+                                    th:selected="${dep.deporteId == detalle.deporteId}"
+                                    th:text="${dep.deporteNombre} + ' · ' + ${dep.duracionTurnoMinutos} + ' min · $' + ${#numbers.formatDecimal(dep.precioTurno, 1, 'POINT', 2, 'COMMA')}">
+                                Deporte
+                            </option>
+                        </select>
+                    </div>
+                    <div class="sm:col-span-4">
+                        <label for="edit-bloques" class="mb-1 block text-xs font-semibold text-niebla">Bloques</label>
+                        <select id="edit-bloques"
+                                name="bloquesConsecutivos"
+                                class="input-uniforme min-h-[44px] w-full rounded-lg border px-3 py-2 text-sm">
+                            <option value="1" th:selected="${detalle.bloquesConsecutivos == 1}">1 turno</option>
+                            <option value="2" th:selected="${detalle.bloquesConsecutivos == 2}">2 seguidos</option>
+                            <option value="3" th:selected="${detalle.bloquesConsecutivos == 3}">3 seguidos</option>
+                        </select>
+                    </div>
+                </div>
+
+                <label th:if="${detalle.esSemanal and detalle.cantidadFuturosSerie > 0}"
+                       class="flex min-h-[40px] cursor-pointer items-center gap-2.5 text-xs text-niebla">
+                    <input type="checkbox" name="aplicarAFuturosSerie" value="true" class="h-4 w-4 accent-coral">
+                    <span th:text="'Aplicar el cambio también a las ' + ${detalle.cantidadFuturosSerie} + ' fechas futuras de esta serie'">
+                        Aplicar también a futuros
+                    </span>
+                </label>
+
+                <div>
+                    <label for="edit-obs" class="mb-1 block text-xs font-semibold text-niebla">Observaciones</label>
+                    <textarea id="edit-obs"
+                              name="observaciones"
+                              rows="2"
+                              maxlength="500"
+                              th:text="${detalle.observaciones}"
+                              class="input-uniforme w-full rounded-lg border px-3 py-2 text-sm"></textarea>
+                </div>
+
+                <button type="submit"
+                        class="bg-cta-coral inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold shadow-sm">
+                    <i data-lucide="save" class="h-4 w-4"></i>
+                    <span>Guardar Modificación</span>
+                </button>
+            </form>
+        </div>
+
+        <!-- Panel inline: Cancelar turno -->
+        <div id="panel-cancelar-turno"
+             data-confirm-panel="true"
+             class="estado-borde-error hidden rounded-lg border border-coral/40 bg-pizarra p-4 space-y-3">
+            <div class="flex items-center justify-between">
+                <h4 class="text-sm font-bold text-coral">Confirmar Cancelación</h4>
+                <button type="button" data-confirm-close="panel-cancelar-turno" class="text-xs text-niebla hover:text-white">Cerrar</button>
+            </div>
+
+            <!-- Bloqueo para Recepcionista si hay pagos previos -->
+            <div th:if="${detalle.montoPagado.compareTo(T(java.math.BigDecimal).ZERO) > 0 and !puedeCancelarConPago}"
+                 class="text-xs leading-relaxed text-niebla">
+                Este turno ya tiene <strong class="text-white" th:text="'$' + ${#numbers.formatDecimal(detalle.montoPagado, 1, 'POINT', 2, 'COMMA')}">$7.500,00</strong> cobrados.
+                Solo un <strong class="text-white">Encargado</strong> o <strong class="text-white">Super Administrador</strong> puede cancelar turnos con pagos previos para decidir si retener o reembolsar.
+            </div>
+
+            <form th:if="${detalle.montoPagado.compareTo(T(java.math.BigDecimal).ZERO) == 0 or puedeCancelarConPago}"
+                  th:action="@{/turnos/{id}/cancelar(id=${detalle.id})}"
+                  method="post"
+                  class="space-y-3">
+                <input type="hidden" name="canchaId" th:value="${detalle.canchaId}">
+                <input type="hidden" name="fechaInicioAgenda" th:value="${fechaInicioAgenda}">
+                <input type="hidden" name="_cancelarFuturosSerie" value="on">
+
+                <!-- Decisión obligatoria Retener vs Reembolsar cuando hay pagos previos -->
+                <div th:if="${detalle.montoPagado.compareTo(T(java.math.BigDecimal).ZERO) > 0}" class="space-y-2">
+                    <p class="text-xs text-niebla">
+                        Este turno registra <strong class="text-white" th:text="'$' + ${#numbers.formatDecimal(detalle.montoPagado, 1, 'POINT', 2, 'COMMA')}">$7.500,00</strong> abonados. Elegí cómo proceder con el dinero:
+                    </p>
+                    <label class="flex min-h-[44px] cursor-pointer items-center gap-2.5 rounded-lg border border-niebla/20 bg-acero px-3 py-2 text-xs font-medium text-white">
+                        <input type="radio" name="accionPago" value="RETENER" checked class="accent-coral">
+                        <span>Retener monto en caja y liberar cancha</span>
+                    </label>
+                    <label class="flex min-h-[44px] cursor-pointer items-center gap-2.5 rounded-lg border border-niebla/20 bg-acero px-3 py-2 text-xs font-medium text-white">
+                        <input type="radio" name="accionPago" value="REEMBOLSAR" class="accent-coral">
+                        <span>Cancelar con reembolso (genera egreso inmutable)</span>
+                    </label>
+
+                    <div id="panel-reembolso-cancelacion" class="hidden grid grid-cols-1 gap-3 pt-1 sm:grid-cols-2">
+                        <div>
+                            <label for="cancelar-medio-reembolso" class="mb-1 block text-xs font-semibold text-niebla">Medio devolución</label>
+                            <select id="cancelar-medio-reembolso"
+                                    name="medioReembolso"
+                                    class="input-uniforme min-h-[44px] w-full rounded-lg border px-3 py-2 text-sm">
+                                <option th:each="mp : ${mediosPago}" th:value="${mp.name()}" th:text="${mp.etiqueta}">Efectivo</option>
+                            </select>
+                        </div>
+                        <div id="cancelar-panel-alias" class="hidden">
+                            <label for="cancelar-alias" class="mb-1 block text-xs font-semibold text-niebla">Alias origen</label>
+                            <select id="cancelar-alias"
+                                    name="aliasReembolsoId"
+                                    class="input-uniforme min-h-[44px] w-full rounded-lg border px-3 py-2 text-sm">
+                                <option value="">Seleccioná alias</option>
+                                <option th:each="al : ${aliasActivos}"
+                                        th:value="${al.id}"
+                                        th:selected="${aliasPrincipalId != null and aliasPrincipalId == al.id}"
+                                        th:text="${al.alias}">alias</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <label th:if="${detalle.esSemanal and detalle.cantidadFuturosSerie > 0}"
+                       class="flex min-h-[40px] cursor-pointer items-center gap-2.5 text-xs text-niebla">
+                    <input type="checkbox" name="cancelarFuturosSerie" value="true" class="h-4 w-4 accent-coral">
+                    <span th:text="'Cancelar también las ' + ${detalle.cantidadFuturosSerie} + ' fechas futuras de esta serie (sin pagos)'">
+                        Cancelar futuros de la serie
+                    </span>
+                </label>
+
+                <div>
+                    <label for="cancelar-motivo" class="mb-1 block text-xs font-semibold text-niebla">Motivo de cancelación (opcional)</label>
+                    <input id="cancelar-motivo"
+                           name="motivo"
+                           type="text"
+                           maxlength="255"
+                           placeholder="Ej. Aviso del cliente con anticipación"
+                           class="input-uniforme min-h-[44px] w-full rounded-lg border px-3 py-2 text-sm">
+                </div>
+
+                <div class="flex flex-wrap gap-2">
+                    <button type="submit"
+                            class="bg-cta-coral inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold shadow-sm">
+                        <i data-lucide="check" class="h-4 w-4"></i>
+                        <span>Confirmar Cancelación</span>
+                    </button>
+                    <button type="button"
+                            data-confirm-close="panel-cancelar-turno"
+                            class="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-lg border border-niebla/25 bg-acero px-4 py-2 text-xs font-semibold text-niebla hover:text-white">
+                        Volver
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+</body>
+</html>

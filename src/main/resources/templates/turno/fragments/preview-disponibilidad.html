@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="previewDisponibilidad"
+     id="preview-disponibilidad-estado"
+     th:attr="data-evaluado=${preview.completoParaEvaluar}, data-disponible=${preview.disponible}"
+     class="space-y-3">
+
+    <!-- Resumen de deporte, duración y precios -->
+    <div th:if="${preview.deporteNombre != null}"
+         class="rounded-lg border border-niebla/15 bg-pizarra p-3.5 text-xs">
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <div>
+                <p class="text-niebla/70">Duración</p>
+                <p class="mt-0.5 text-sm font-bold text-white"
+                   th:text="${preview.duracionTotalMinutos} + ' min'">60 min</p>
+                <p th:if="${preview.horaFinEstimada != null}"
+                   class="text-[11px] text-niebla/80"
+                   th:text="'Fin: ' + ${#temporals.format(preview.horaFinEstimada, 'HH:mm')} + (${preview.finalizaDiaSiguiente} ? ' (+1d)' : '')">
+                    Fin: 16:00
+                </p>
+            </div>
+            <div>
+                <p class="text-niebla/70">Precio total</p>
+                <p class="mt-0.5 text-sm font-bold text-white"
+                   th:text="'$' + ${#numbers.formatDecimal(preview.precioTotal, 1, 'POINT', 2, 'COMMA')}">$25.000,00</p>
+            </div>
+            <div class="col-span-2 sm:col-span-1">
+                <p class="text-niebla/70" th:text="'Seña sugerida (' + ${#numbers.formatDecimal(preview.porcentajeSenaSugerido, 1, 'POINT', 0, 'COMMA')} + '%)'">Seña sugerida</p>
+                <p class="mt-0.5 text-sm font-bold text-estadoAviso"
+                   th:text="'$' + ${#numbers.formatDecimal(preview.montoSenaSugerido, 1, 'POINT', 2, 'COMMA')}">$7.500,00</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Aviso de estado de disponibilidad (solapamiento, cierre o disponible) -->
+    <div th:if="${preview.completoParaEvaluar and !preview.disponible}"
+         role="alert"
+         class="estado-borde-error rounded-lg border border-coral/40 bg-pizarra p-3.5 text-xs text-niebla">
+        <p class="font-semibold text-coral">Horario no disponible</p>
+        <p class="mt-1 leading-relaxed text-white" th:text="${preview.mensaje}">
+            No hay tiempo suficiente antes del próximo turno.
+        </p>
+    </div>
+
+    <div th:if="${preview.completoParaEvaluar and preview.disponible}"
+         class="space-y-2">
+        <div class="estado-borde-ok rounded-lg border border-estadoOk/30 bg-pizarra p-3 text-xs text-niebla">
+            <p class="font-semibold text-estadoOk">• Horario disponible para reservar</p>
+            <p th:if="${preview.detalleSerie != null}"
+               class="mt-1 text-niebla"
+               th:text="${preview.detalleSerie}">Serie semanal disponible.</p>
+        </div>
+
+        <div th:if="${preview.advertenciaHorarioPasado != null}"
+             class="estado-borde-aviso rounded-lg border border-estadoAviso/40 bg-pizarra p-3 text-xs text-niebla">
+            <p class="font-semibold text-estadoAviso">• Carga administrativa en horario pasado</p>
+            <p class="mt-0.5 text-niebla" th:text="${preview.advertenciaHorarioPasado}">
+                Horario finalizado habilitado para Encargado / Super Administrador.
+            </p>
+        </div>
+    </div>
+
+    <div th:if="${!preview.completoParaEvaluar and preview.mensaje != null}"
+         class="estado-borde-aviso rounded-lg border border-niebla/15 bg-pizarra p-3 text-xs text-niebla">
+        <span th:text="${preview.mensaje}">Completá fecha, horario y deporte.</span>
+    </div>
+</div>
+</body>
+</html>
