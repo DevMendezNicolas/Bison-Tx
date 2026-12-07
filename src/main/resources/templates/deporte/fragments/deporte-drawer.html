@@ -3,20 +3,20 @@
 <body>
 <div th:fragment="formularioDeporte" class="flex h-full flex-col justify-between">
     <div>
-        <div class="flex items-center justify-between border-b border-[#878f3c]/30 pb-4">
+        <div class="flex items-center justify-between border-b border-niebla/15 pb-4">
             <div>
-                <h3 class="text-lg font-bold text-[#602b1f]"
+                <h3 class="text-lg font-bold text-white"
                     th:text="${deporteForm.id != null} ? 'Editar Deporte' : 'Nuevo Deporte'">
                     Deporte
                 </h3>
-                <p class="mt-0.5 text-xs text-[#45541d]">
+                <p class="mt-0.5 text-xs text-niebla/80">
                     Definí el nombre, descripción e imagen representativa de la disciplina.
                 </p>
             </div>
             <button type="button"
                     onclick="cerrarDrawerDeporte()"
                     aria-label="Cerrar panel"
-                    class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[#602b1f] hover:bg-[#faf9fd]">
+                    class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-niebla transition hover:bg-pizarra hover:text-white">
                 <i data-lucide="x" class="h-5 w-5"></i>
             </button>
         </div>
@@ -25,7 +25,7 @@
             <input type="hidden" th:field="*{id}">
 
             <div>
-                <label for="deporte-nombre" class="mb-1.5 block text-sm font-medium text-[#602b1f]">
+                <label for="deporte-nombre" class="mb-1.5 block text-sm font-medium text-niebla">
                     Nombre del deporte *
                 </label>
                 <input id="deporte-nombre"
@@ -33,15 +33,16 @@
                        th:field="*{nombre}"
                        required
                        maxlength="80"
+                       data-drawer-autofocus
                        placeholder="Ej. Fútbol 5, Pádel, Tenis"
-                       class="min-h-[44px] w-full rounded-lg border border-[#878f3c]/60 bg-[#faf9fd] px-3.5 py-2.5 text-sm text-[#602b1f] focus:border-[#602b1f] focus:outline-none focus:ring-2 focus:ring-[#878f3c]/30">
+                       class="input-uniforme min-h-[44px] w-full rounded-lg px-3.5 py-2.5 text-sm">
                 <p th:if="${#fields.hasErrors('nombre')}"
                    th:errors="*{nombre}"
-                   class="mt-1 text-xs font-medium text-[#9d4438]"></p>
+                   class="mt-1 text-xs font-medium text-coral"></p>
             </div>
 
             <div>
-                <label for="deporte-descripcion" class="mb-1.5 block text-sm font-medium text-[#602b1f]">
+                <label for="deporte-descripcion" class="mb-1.5 block text-sm font-medium text-niebla">
                     Descripción (opcional)
                 </label>
                 <textarea id="deporte-descripcion"
@@ -49,14 +50,14 @@
                           maxlength="255"
                           th:field="*{descripcion}"
                           placeholder="Breve detalle de la disciplina o modalidad"
-                          class="w-full rounded-lg border border-[#878f3c]/60 bg-[#faf9fd] px-3.5 py-2.5 text-sm text-[#602b1f] focus:border-[#602b1f] focus:outline-none focus:ring-2 focus:ring-[#878f3c]/30"></textarea>
+                          class="input-uniforme w-full rounded-lg px-3.5 py-2.5 text-sm"></textarea>
                 <p th:if="${#fields.hasErrors('descripcion')}"
                    th:errors="*{descripcion}"
-                   class="mt-1 text-xs font-medium text-[#9d4438]"></p>
+                   class="mt-1 text-xs font-medium text-coral"></p>
             </div>
 
             <div>
-                <label for="deporte-imagenRuta" class="mb-1.5 block text-sm font-medium text-[#602b1f]">
+                <label for="deporte-imagenRuta" class="mb-1.5 block text-sm font-medium text-niebla">
                     Ruta / URL de imagen (opcional)
                 </label>
                 <input id="deporte-imagenRuta"
@@ -64,23 +65,23 @@
                        maxlength="255"
                        th:field="*{imagenRuta}"
                        placeholder="/images/deporte-default.jpg"
-                       class="min-h-[44px] w-full rounded-lg border border-[#878f3c]/60 bg-[#faf9fd] px-3.5 py-2.5 text-sm text-[#602b1f] focus:border-[#602b1f] focus:outline-none focus:ring-2 focus:ring-[#878f3c]/30">
-                <p class="mt-1 text-xs text-[#45541d]">
+                       class="input-uniforme min-h-[44px] w-full rounded-lg px-3.5 py-2.5 text-sm">
+                <p class="mt-1 text-xs text-niebla/70">
                     Si queda vacío se mostrará la imagen deportiva predeterminada del complejo.
                 </p>
                 <p th:if="${#fields.hasErrors('imagenRuta')}"
                    th:errors="*{imagenRuta}"
-                   class="mt-1 text-xs font-medium text-[#9d4438]"></p>
+                   class="mt-1 text-xs font-medium text-coral"></p>
             </div>
 
-            <div class="flex flex-col-reverse gap-3 border-t border-[#878f3c]/30 pt-4 sm:flex-row sm:justify-end">
+            <div class="flex flex-col-reverse gap-3 border-t border-niebla/15 pt-4 sm:flex-row sm:justify-end">
                 <button type="button"
                         onclick="cerrarDrawerDeporte()"
-                        class="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-[#878f3c] px-4 py-2.5 text-sm font-medium text-[#45541d] hover:bg-[#faf9fd]">
+                        class="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-niebla/25 bg-pizarra px-4 py-2.5 text-sm font-medium text-niebla transition hover:border-niebla/45 hover:text-white">
                     Cancelar
                 </button>
                 <button type="submit"
-                        class="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-[#9d4438] px-5 py-2.5 text-sm font-semibold text-[#faf9fd] transition hover:bg-[#9d4438]/90">
+                        class="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-cta-coral px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition">
                     <i data-lucide="save" class="h-4 w-4"></i>
                     <span th:text="${deporteForm.id != null} ? 'Guardar cambios' : 'Crear deporte'">Guardar</span>
                 </button>
