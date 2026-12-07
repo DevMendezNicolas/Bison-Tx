@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="es"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/base}">
+<head>
+    <title th:text="${esEdicion} ? 'Editar Cancha' : 'Nueva Cancha'">Nueva Cancha</title>
+</head>
+<body>
+<section layout:fragment="contenido" class="space-y-6">
+    <!-- Encabezado y regreso -->
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+            <a th:href="@{/canchas}"
+               class="mb-2 inline-flex min-h-[44px] items-center gap-1.5 text-sm font-medium text-[#45541d] hover:text-[#602b1f]">
+                <i data-lucide="arrow-left" class="h-4 w-4"></i>
+                <span>Volver al listado de Canchas</span>
+            </a>
+            <h1 class="text-2xl font-bold tracking-tight text-[#602b1f] sm:text-3xl"
+                th:text="${esEdicion} ? 'Editar Cancha' : 'Nueva Cancha'">
+                Nueva Cancha
+            </h1>
+            <p class="mt-1 text-sm text-[#45541d]">
+                Definí los datos del espacio físico, las disciplinas habilitadas con su tarifa fija por turno y la franja horaria.
+            </p>
+        </div>
+    </div>
+
+    <form th:action="@{/canchas/guardar}"
+          th:object="${canchaForm}"
+          method="post"
+          novalidate
+          class="space-y-6">
+        <input type="hidden" th:field="*{id}">
+
+        <!-- Bloque 1: Datos principales e imagen -->
+        <div class="estado-borde-ok rounded-xl border border-[#878f3c]/30 bg-[#fcf2be] p-5 shadow-sm sm:p-6">
+            <div class="mb-5 flex items-center justify-between border-b border-[#878f3c]/30 pb-3">
+                <div>
+                    <h2 class="text-lg font-bold text-[#602b1f]">Datos de la Cancha</h2>
+                    <p class="text-xs text-[#45541d]">Identificación, superficie y características físicas</p>
+                </div>
+                <i data-lucide="map-pinned" class="h-5 w-5 text-[#45541d]"></i>
+            </div>
+
+            <div class="grid grid-cols-1 gap-5 lg:grid-cols-12">
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:col-span-8">
+                    <div class="md:col-span-2">
+                        <label for="nombre" class="mb-1.5 block text-sm font-medium text-[#602b1f]">
+                            Nombre de la cancha *
+                        </label>
+                        <input id="nombre"
+                               type="text"
+                               th:field="*{nombre}"
+                               required
+                               maxlength="100"
+                               placeholder="Ej. Cancha 1 · Fútbol Sintético"
+                               class="min-h-[44px] w-full rounded-lg border border-[#878f3c]/60 bg-[#faf9fd] px-3.5 py-2.5 text-sm text-[#602b1f] placeholder:text-[#602b1f]/45 focus:border-[#602b1f] focus:outline-none focus:ring-2 focus:ring-[#878f3c]/30">
+                        <p th:if="${#fields.hasErrors('nombre')}"
+                           th:errors="*{nombre}"
+                           class="mt-1 text-xs font-medium text-[#9d4438]"></p>
+                    </div>
+
+                    <div>
+                        <label for="tipoSuperficie" class="mb-1.5 block text-sm font-medium text-[#602b1f]">
+                            Tipo de superficie *
+                        </label>
+                        <select id="tipoSuperficie"
+                                th:field="*{tipoSuperficie}"
+                                required
+                                class="min-h-[44px] w-full rounded-lg border border-[#878f3c]/60 bg-[#faf9fd] px-3.5 py-2.5 text-sm text-[#602b1f] focus:border-[#602b1f] focus:outline-none focus:ring-2 focus:ring-[#878f3c]/30">
+                            <option value="">Seleccioná una superficie</option>
+                            <option th:each="t : ${tiposSuperficie}"
+                                    th:value="${t.name()}"
+                                    th:text="${t.etiqueta}">
+                                Césped sintético
+                            </option>
+                        </select>
+                        <p th:if="${#fields.hasErrors('tipoSuperficie')}"
+                           th:errors="*{tipoSuperficie}"
+                           class="mt-1 text-xs font-medium text-[#9d4438]"></p>
+                    </div>
+
+                    <div>
+                        <label for="imagenRuta" class="mb-1.5 block text-sm font-medium text-[#602b1f]">
+                            Ruta o URL de imagen (opcional)
+                        </label>
+                        <input id="imagenRuta"
+                               type="text"
+                               th:field="*{imagenRuta}"
+                               maxlength="255"
+                               placeholder="/images/cancha-default.jpg"
+                               class="min-h-[44px] w-full rounded-lg border border-[#878f3c]/60 bg-[#faf9fd] px-3.5 py-2.5 text-sm text-[#602b1f] placeholder:text-[#602b1f]/45 focus:border-[#602b1f] focus:outline-none focus:ring-2 focus:ring-[#878f3c]/30">
+                        <p th:if="${#fields.hasErrors('imagenRuta')}"
+                           th:errors="*{imagenRuta}"
+                           class="mt-1 text-xs font-medium text-[#9d4438]"></p>
+                    </div>
+
+                    <!-- Checkboxes de características -->
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 md:col-span-2">
+                        <label for="techada"
+                               class="flex min-h-[44px] cursor-pointer items-center gap-3 rounded-lg border border-[#878f3c]/40 bg-[#faf9fd] px-3.5 py-2.5 text-sm font-medium text-[#602b1f] transition hover:border-[#878f3c]">
+                            <input id="techada"
+                                   type="checkbox"
+                                   th:field="*{techada}"
+                                   class="h-5 w-5 rounded border-[#878f3c] accent-[#45541d]">
+                            <span class="flex items-center gap-2">
+                                <i data-lucide="home" class="h-4 w-4 text-[#878f3c]"></i>
+                                <span>Cancha techada</span>
+                            </span>
+                        </label>
+
+                        <label for="iluminacion"
+                               class="flex min-h-[44px] cursor-pointer items-center gap-3 rounded-lg border border-[#878f3c]/40 bg-[#faf9fd] px-3.5 py-2.5 text-sm font-medium text-[#602b1f] transition hover:border-[#878f3c]">
+                            <input id="iluminacion"
+                                   type="checkbox"
+                                   th:field="*{iluminacion}"
+                                   class="h-5 w-5 rounded border-[#878f3c] accent-[#45541d]">
+                            <span class="flex items-center gap-2">
+                                <i data-lucide="sun" class="h-4 w-4 text-[#878f3c]"></i>
+                                <span>Con iluminación nocturna</span>
+                            </span>
+                        </label>
+                    </div>
+
+                    <div class="md:col-span-2">
+                        <label for="observaciones" class="mb-1.5 block text-sm font-medium text-[#602b1f]">
+                            Observaciones
+                        </label>
+                        <textarea id="observaciones"
+                                  rows="3"
+                                  th:field="*{observaciones}"
+                                  placeholder="Notas operativas, medidas, accesos o recomendaciones..."
+                                  class="w-full rounded-lg border border-[#878f3c]/60 bg-[#faf9fd] px-3.5 py-2.5 text-sm text-[#602b1f] placeholder:text-[#602b1f]/45 focus:border-[#602b1f] focus:outline-none focus:ring-2 focus:ring-[#878f3c]/30"></textarea>
+                        <p th:if="${#fields.hasErrors('observaciones')}"
+                           th:errors="*{observaciones}"
+                           class="mt-1 text-xs font-medium text-[#9d4438]"></p>
+                    </div>
+                </div>
+
+                <!-- Vista previa de imagen -->
+                <div class="lg:col-span-4">
+                    <p class="mb-1.5 text-sm font-medium text-[#602b1f]">Vista previa</p>
+                    <div class="overflow-hidden rounded-xl border border-[#878f3c]/40 bg-[#faf9fd] p-2">
+                        <div class="aspect-[16/9] overflow-hidden rounded-lg bg-[#602b1f]/10">
+                            <img id="preview-imagen-cancha"
+                                 th:src="@{${#strings.isEmpty(canchaForm.imagenRuta) ? '/images/cancha-default.jpg' : canchaForm.imagenRuta}}"
+                                 alt="Vista previa de cancha"
+                                 onerror="this.onerror=null;this.src='/images/cancha-default.jpg';"
+                                 class="h-full w-full object-cover">
+                        </div>
+                        <p class="mt-2 px-1 text-xs text-[#602b1f]/75">
+                            Si dejás el campo vacío se mostrará la imagen predeterminada del complejo.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bloque 2: Deportes habilitados en esta cancha -->
+        <div class="estado-borde-aviso rounded-xl border border-[#878f3c]/30 bg-[#fcf2be] p-5 shadow-sm sm:p-6">
+            <div class="mb-4 flex flex-col gap-2 border-b border-[#878f3c]/30 pb-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                    <h2 class="text-lg font-bold text-[#602b1f]">Deportes habilitados en esta cancha</h2>
+                    <p class="text-xs text-[#45541d]">
+                        Tildá al menos una disciplina e indicá la duración del turno (en minutos) y el precio fijo por turno.
+                    </p>
+                </div>
+                <i data-lucide="trophy" class="hidden h-5 w-5 text-[#45541d] sm:block"></i>
+            </div>
+
+            <p th:if="${#fields.hasErrors('deportes')}"
+               th:errors="*{deportes}"
+               class="mb-4 text-xs font-semibold text-[#9d4438]"></p>
+
+            <!-- Aviso cuando no hay deportes cargados -->
+            <div th:if="${#lists.isEmpty(canchaForm.deportes)}"
+                 class="estado-borde-error rounded-lg border border-[#878f3c]/40 bg-[#faf9fd] p-4 text-sm text-[#602b1f]">
+                <p class="font-semibold text-[#9d4438]">No hay deportes activos disponibles</p>
+                <p class="mt-1 text-xs text-[#602b1f]/80">
+                    Para guardar una cancha debés habilitar al menos un deporte. Cargá las disciplinas primero desde el catálogo de deportes.
+                </p>
+                <a th:href="@{/deportes}"
+                   class="mt-3 inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#9d4438] px-4 py-2 text-xs font-semibold text-[#faf9fd] transition hover:bg-[#9d4438]/90">
+                    <i data-lucide="trophy" class="h-4 w-4"></i>
+                    <span>Ir a Deportes</span>
+                </a>
+            </div>
+
+            <!-- Grilla responsive de deportes -->
+            <div th:if="${!#lists.isEmpty(canchaForm.deportes)}" class="space-y-3">
+                <div th:each="dep, iterStat : *{deportes}"
+                     th:attr="data-deporte-row=${iterStat.index}"
+                     th:classappend="${dep.habilitado} ? 'estado-borde-ok' : 'estado-borde-aviso'"
+                     class="rounded-lg border border-[#878f3c]/35 bg-[#faf9fd] p-3.5 transition sm:p-4">
+                    <input type="hidden" th:field="*{deportes[__${iterStat.index}__].deporteId}">
+                    <input type="hidden" th:field="*{deportes[__${iterStat.index}__].deporteNombre}">
+
+                    <div class="grid grid-cols-1 gap-3 md:grid-cols-12 md:items-center">
+                        <div class="md:col-span-5">
+                            <label th:for="'deporte-hab-' + ${iterStat.index}"
+                                   class="flex min-h-[44px] cursor-pointer items-center gap-3">
+                                <input th:id="'deporte-hab-' + ${iterStat.index}"
+                                       type="checkbox"
+                                       th:field="*{deportes[__${iterStat.index}__].habilitado}"
+                                       th:attr="data-deporte-check=${iterStat.index}"
+                                       class="h-5 w-5 rounded border-[#878f3c] accent-[#45541d]">
+                                <div>
+                                    <span class="block text-sm font-bold text-[#602b1f]" th:text="${dep.deporteNombre}">
+                                        Fútbol 5
+                                    </span>
+                                    <span th:id="'deporte-estado-' + ${iterStat.index}"
+                                          th:classappend="${dep.habilitado} ? 'text-[#45541d]' : 'text-[#602b1f]/60'"
+                                          class="text-xs font-medium"
+                                          th:text="${dep.habilitado} ? '• Habilitado en esta cancha' : '• No asignado'">
+                                        • No asignado
+                                    </span>
+                                </div>
+                            </label>
+                        </div>
+
+                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 md:col-span-7"
+                             th:attr="data-deporte-campos=${iterStat.index}"
+                             th:classappend="${dep.habilitado} ? '' : 'opacity-60'">
+                            <div>
+                                <label th:for="'deporte-duracion-' + ${iterStat.index}"
+                                       class="mb-1 block text-xs font-medium text-[#602b1f]">
+                                    Duración del turno (min)
+                                </label>
+                                <input th:id="'deporte-duracion-' + ${iterStat.index}"
+                                       type="number"
+                                       min="15"
+                                       max="360"
+                                       placeholder="60"
+                                       th:field="*{deportes[__${iterStat.index}__].duracionTurnoMinutos}"
+                                       class="min-h-[44px] w-full rounded-lg border border-[#878f3c]/60 bg-[#faf9fd] px-3 py-2 text-sm text-[#602b1f] focus:border-[#602b1f] focus:outline-none focus:ring-2 focus:ring-[#878f3c]/30">
+                                <p th:if="${#fields.hasErrors('deportes[' + iterStat.index + '].duracionTurnoMinutos')}"
+                                   th:errors="*{deportes[__${iterStat.index}__].duracionTurnoMinutos}"
+                                   class="mt-1 text-xs font-medium text-[#9d4438]"></p>
+                            </div>
+
+                            <div>
+                                <label th:for="'deporte-precio-' + ${iterStat.index}"
+                                       class="mb-1 block text-xs font-medium text-[#602b1f]">
+                                    Precio del turno ($)
+                                </label>
+                                <input th:id="'deporte-precio-' + ${iterStat.index}"
+                                       type="number"
+                                       step="0.01"
+                                       min="0"
+                                       placeholder="0.00"
+                                       th:field="*{deportes[__${iterStat.index}__].precioTurno}"
+                                       class="min-h-[44px] w-full rounded-lg border border-[#878f3c]/60 bg-[#faf9fd] px-3 py-2 text-sm text-[#602b1f] focus:border-[#602b1f] focus:outline-none focus:ring-2 focus:ring-[#878f3c]/30">
+                                <p th:if="${#fields.hasErrors('deportes[' + iterStat.index + '].precioTurno')}"
+                                   th:errors="*{deportes[__${iterStat.index}__].precioTurno}"
+                                   class="mt-1 text-xs font-medium text-[#9d4438]"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bloque 3: Horarios de apertura y cierre -->
+        <div class="estado-borde-ok rounded-xl border border-[#878f3c]/30 bg-[#fcf2be] p-5 shadow-sm sm:p-6">
+            <div class="mb-4 flex items-center justify-between border-b border-[#878f3c]/30 pb-3">
+                <div>
+                    <h2 class="text-lg font-bold text-[#602b1f]">Horarios de apertura y cierre</h2>
+                    <p class="text-xs text-[#45541d]">
+                        Configurá una franja única para toda la semana o personalizá cada día de forma independiente.
+                    </p>
+                </div>
+                <i data-lucide="clock" class="h-5 w-5 text-[#45541d]"></i>
+            </div>
+
+            <!-- Selector visual modoHorario: GENERAL vs POR_DIA -->
+            <fieldset class="mb-5">
+                <legend class="sr-only">Modalidad de horario</legend>
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <label id="card-modo-general"
+                           for="modo-horario-general"
+                           class="flex min-h-[44px] cursor-pointer items-start gap-3 rounded-lg border border-[#878f3c]/40 bg-[#faf9fd] p-3.5 transition">
+                        <input id="modo-horario-general"
+                               type="radio"
+                               th:field="*{modoHorario}"
+                               value="GENERAL"
+                               class="mt-1 h-4 w-4 accent-[#45541d]">
+                        <div>
+                            <span class="block text-sm font-bold text-[#602b1f]">Horario general para todos los días</span>
+                            <span class="mt-0.5 block text-xs text-[#602b1f]/75">
+                                Aplica la misma hora de apertura y cierre de Lunes a Domingo.
+                            </span>
+                        </div>
+                    </label>
+
+                    <label id="card-modo-por-dia"
+                           for="modo-horario-por-dia"
+                           class="flex min-h-[44px] cursor-pointer items-start gap-3 rounded-lg border border-[#878f3c]/40 bg-[#faf9fd] p-3.5 transition">
+                        <input id="modo-horario-por-dia"
+                               type="radio"
+                               th:field="*{modoHorario}"
+                               value="POR_DIA"
+                               class="mt-1 h-4 w-4 accent-[#45541d]">
+                        <div>
+                            <span class="block text-sm font-bold text-[#602b1f]">Personalizado por día</span>
+                            <span class="mt-0.5 block text-xs text-[#602b1f]/75">
+                                Definí horarios distintos por día de la semana o marcá días cerrados.
+                            </span>
+                        </div>
+                    </label>
+                </div>
+            </fieldset>
+
+            <!-- Panel GENERAL -->
+            <div id="panel-horario-general" class="space-y-4">
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                        <label for="horaAperturaGeneral" class="mb-1.5 block text-sm font-medium text-[#602b1f]">
+                            Hora de apertura *
+                        </label>
+                        <input id="horaAperturaGeneral"
+                               type="time"
+                               th:field="*{horaAperturaGeneral}"
+                               class="min-h-[44px] w-full rounded-lg border border-[#878f3c]/60 bg-[#faf9fd] px-3.5 py-2.5 text-sm text-[#602b1f] focus:border-[#602b1f] focus:outline-none focus:ring-2 focus:ring-[#878f3c]/30">
+                        <p th:if="${#fields.hasErrors('horaAperturaGeneral')}"
+                           th:errors="*{horaAperturaGeneral}"
+                           class="mt-1 text-xs font-medium text-[#9d4438]"></p>
+                    </div>
+
+                    <div>
+                        <label for="horaCierreGeneral" class="mb-1.5 block text-sm font-medium text-[#602b1f]">
+                            Hora de cierre *
+                        </label>
+                        <input id="horaCierreGeneral"
+                               type="time"
+                               th:field="*{horaCierreGeneral}"
+                               class="min-h-[44px] w-full rounded-lg border border-[#878f3c]/60 bg-[#faf9fd] px-3.5 py-2.5 text-sm text-[#602b1f] focus:border-[#602b1f] focus:outline-none focus:ring-2 focus:ring-[#878f3c]/30">
+                        <p th:if="${#fields.hasErrors('horaCierreGeneral')}"
+                           th:errors="*{horaCierreGeneral}"
+                           class="mt-1 text-xs font-medium text-[#9d4438]"></p>
+                    </div>
+                </div>
+
+                <div class="estado-borde-aviso flex items-start gap-2.5 rounded-lg border border-[#878f3c]/30 bg-[#faf9fd] px-3.5 py-3 text-xs text-[#602b1f]">
+                    <i data-lucide="moon" class="mt-0.5 h-4 w-4 shrink-0 text-[#45541d]"></i>
+                    <p class="leading-relaxed">
+                        <span class="font-semibold text-[#45541d]">Soporte post-medianoche:</span>
+                        si la hora de cierre es menor a la de apertura (por ejemplo, 09:00 a 01:30), se registra automáticamente como cierre en la madrugada del día siguiente dentro de la misma jornada operativa.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Panel POR_DIA -->
+            <div id="panel-horario-por-dia" class="hidden space-y-4">
+                <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <button type="button"
+                                id="btn-copiar-lunes"
+                                class="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-[#878f3c] bg-[#faf9fd] px-4 py-2 text-xs font-semibold text-[#45541d] transition hover:bg-[#878f3c]/15">
+                            <i data-lucide="copy" class="h-4 w-4"></i>
+                            <span>Copiar Lunes a todos los días</span>
+                        </button>
+                        <span id="feedback-copiar-lunes"
+                              role="status"
+                              class="hidden text-xs font-medium text-[#45541d]">
+                            • Horario del Lunes replicado en toda la semana
+                        </span>
+                    </div>
+                    <p class="text-xs text-[#602b1f]/80">
+                        Podés indicar cierre post-medianoche (ej. 09:00 a 01:30).
+                    </p>
+                </div>
+
+                <div class="space-y-2.5">
+                    <div th:each="h, iterStat : *{horariosPorDia}"
+                         th:attr="data-horario-row=${iterStat.index}"
+                         th:classappend="${h.cerrado} ? 'estado-borde-error' : 'estado-borde-ok'"
+                         class="rounded-lg border border-[#878f3c]/35 bg-[#faf9fd] p-3.5 transition">
+                        <input type="hidden" th:field="*{horariosPorDia[__${iterStat.index}__].diaSemana}">
+                        <input type="hidden" th:field="*{horariosPorDia[__${iterStat.index}__].diaEtiqueta}">
+
+                        <div class="grid grid-cols-1 gap-3 md:grid-cols-12 md:items-center">
+                            <div class="flex items-center justify-between md:col-span-3 md:block">
+                                <p class="text-sm font-bold text-[#602b1f]" th:text="${h.diaEtiqueta}">Lunes</p>
+                                <p th:id="'horario-estado-' + ${iterStat.index}"
+                                   th:classappend="${h.cerrado} ? 'text-[#9d4438]' : 'text-[#45541d]'"
+                                   class="text-xs font-medium"
+                                   th:text="${h.cerrado} ? '• Cerrado' : '• Abierto'">
+                                    • Abierto
+                                </p>
+                            </div>
+
+                            <div class="md:col-span-3">
+                                <label th:for="'horario-cerrado-' + ${iterStat.index}"
+                                       class="inline-flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm font-medium text-[#602b1f]">
+                                    <input th:id="'horario-cerrado-' + ${iterStat.index}"
+                                           type="checkbox"
+                                           th:field="*{horariosPorDia[__${iterStat.index}__].cerrado}"
+                                           th:attr="data-horario-cerrado=${iterStat.index}"
+                                           class="h-5 w-5 rounded border-[#878f3c] accent-[#9d4438]">
+                                    <span>Cerrado</span>
+                                </label>
+                            </div>
+
+                            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 md:col-span-6"
+                                 th:attr="data-horario-horas=${iterStat.index}"
+                                 th:classappend="${h.cerrado} ? 'opacity-50' : ''">
+                                <div>
+                                    <label th:for="'horario-apertura-' + ${iterStat.index}"
+                                           class="mb-1 block text-xs font-medium text-[#602b1f]">
+                                        Apertura
+                                    </label>
+                                    <input th:id="'horario-apertura-' + ${iterStat.index}"
+                                           type="time"
+                                           th:field="*{horariosPorDia[__${iterStat.index}__].horaApertura}"
+                                           th:attr="data-horario-apertura=${iterStat.index}"
+                                           class="min-h-[44px] w-full rounded-lg border border-[#878f3c]/60 bg-[#faf9fd] px-3 py-2 text-sm text-[#602b1f] focus:border-[#602b1f] focus:outline-none focus:ring-2 focus:ring-[#878f3c]/30">
+                                </div>
+                                <div>
+                                    <label th:for="'horario-cierre-' + ${iterStat.index}"
+                                           class="mb-1 block text-xs font-medium text-[#602b1f]">
+                                        Cierre
+                                    </label>
+                                    <input th:id="'horario-cierre-' + ${iterStat.index}"
+                                           type="time"
+                                           th:field="*{horariosPorDia[__${iterStat.index}__].horaCierre}"
+                                           th:attr="data-horario-cierre=${iterStat.index}"
+                                           class="min-h-[44px] w-full rounded-lg border border-[#878f3c]/60 bg-[#faf9fd] px-3 py-2 text-sm text-[#602b1f] focus:border-[#602b1f] focus:outline-none focus:ring-2 focus:ring-[#878f3c]/30">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Botonera final -->
+        <div class="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end">
+            <a th:href="@{/canchas}"
+               class="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg border border-[#878f3c] bg-[#fcf2be] px-5 py-2.5 text-sm font-semibold text-[#602b1f] transition hover:bg-[#878f3c]/20 sm:w-auto">
+                Cancelar
+            </a>
+            <button type="submit"
+                    class="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-[#9d4438] px-6 py-2.5 text-sm font-semibold text-[#faf9fd] transition hover:bg-[#9d4438]/90 sm:w-auto">
+                <i data-lucide="save" class="h-4 w-4"></i>
+                <span th:text="${esEdicion} ? 'Guardar Cambios' : 'Crear Cancha'">Crear Cancha</span>
+            </button>
+        </div>
+    </form>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // 1. Vista previa de imagen de cancha
+            const inputImagen = document.getElementById('imagenRuta');
+            const previewImagen = document.getElementById('preview-imagen-cancha');
+            const actualizarPreview = () => {
+                if (!inputImagen || !previewImagen) return;
+                const ruta = inputImagen.value.trim();
+                previewImagen.src = ruta !== '' ? ruta : '/images/cancha-default.jpg';
+            };
+            inputImagen?.addEventListener('change', actualizarPreview);
+            inputImagen?.addEventListener('blur', actualizarPreview);
+
+            // 2. Estado visual de deportes habilitados
+            const actualizarFilaDeporte = (idx) => {
+                const check = document.querySelector(`[data-deporte-check="${idx}"]`);
+                const row = document.querySelector(`[data-deporte-row="${idx}"]`);
+                const campos = document.querySelector(`[data-deporte-campos="${idx}"]`);
+                const estado = document.getElementById('deporte-estado-' + idx);
+                if (!check || !row || !campos || !estado) return;
+
+                if (check.checked) {
+                    row.classList.add('estado-borde-ok');
+                    row.classList.remove('estado-borde-aviso');
+                    campos.classList.remove('opacity-60');
+                    estado.textContent = '• Habilitado en esta cancha';
+                    estado.classList.add('text-[#45541d]');
+                    estado.classList.remove('text-[#602b1f]/60');
+                } else {
+                    row.classList.remove('estado-borde-ok');
+                    row.classList.add('estado-borde-aviso');
+                    campos.classList.add('opacity-60');
+                    estado.textContent = '• No asignado';
+                    estado.classList.remove('text-[#45541d]');
+                    estado.classList.add('text-[#602b1f]/60');
+                }
+            };
+
+            document.querySelectorAll('[data-deporte-check]').forEach((check) => {
+                const idx = check.getAttribute('data-deporte-check');
+                actualizarFilaDeporte(idx);
+                check.addEventListener('change', () => actualizarFilaDeporte(idx));
+            });
+
+            // 3. Selector de modalidad de horario (GENERAL vs POR_DIA)
+            const radioGeneral = document.getElementById('modo-horario-general');
+            const radioPorDia = document.getElementById('modo-horario-por-dia');
+            const cardGeneral = document.getElementById('card-modo-general');
+            const cardPorDia = document.getElementById('card-modo-por-dia');
+            const panelGeneral = document.getElementById('panel-horario-general');
+            const panelPorDia = document.getElementById('panel-horario-por-dia');
+
+            const actualizarModoHorario = () => {
+                const esPorDia = radioPorDia?.checked;
+                if (esPorDia) {
+                    panelGeneral?.classList.add('hidden');
+                    panelPorDia?.classList.remove('hidden');
+                    cardPorDia?.classList.add('estado-borde-ok', 'border-[#45541d]');
+                    cardGeneral?.classList.remove('estado-borde-ok', 'border-[#45541d]');
+                } else {
+                    panelGeneral?.classList.remove('hidden');
+                    panelPorDia?.classList.add('hidden');
+                    cardGeneral?.classList.add('estado-borde-ok', 'border-[#45541d]');
+                    cardPorDia?.classList.remove('estado-borde-ok', 'border-[#45541d]');
+                }
+            };
+
+            radioGeneral?.addEventListener('change', actualizarModoHorario);
+            radioPorDia?.addEventListener('change', actualizarModoHorario);
+            actualizarModoHorario();
+
+            // 4. Estado visual por día (Cerrado vs Abierto + indicador post-medianoche)
+            const actualizarFilaHorario = (idx) => {
+                const check = document.querySelector(`[data-horario-cerrado="${idx}"]`);
+                const row = document.querySelector(`[data-horario-row="${idx}"]`);
+                const horas = document.querySelector(`[data-horario-horas="${idx}"]`);
+                const apertura = document.querySelector(`[data-horario-apertura="${idx}"]`);
+                const cierre = document.querySelector(`[data-horario-cierre="${idx}"]`);
+                const estado = document.getElementById('horario-estado-' + idx);
+                if (!check || !row || !horas || !estado) return;
+
+                if (check.checked) {
+                    row.classList.remove('estado-borde-ok');
+                    row.classList.add('estado-borde-error');
+                    horas.classList.add('opacity-50');
+                    estado.textContent = '• Cerrado';
+                    estado.classList.remove('text-[#45541d]');
+                    estado.classList.add('text-[#9d4438]');
+                } else {
+                    row.classList.add('estado-borde-ok');
+                    row.classList.remove('estado-borde-error');
+                    horas.classList.remove('opacity-50');
+                    const cruzaMedianoche = apertura?.value && cierre?.value && cierre.value < apertura.value;
+                    estado.textContent = cruzaMedianoche ? '• Abierto (cierra día sig.)' : '• Abierto';
+                    estado.classList.add('text-[#45541d]');
+                    estado.classList.remove('text-[#9d4438]');
+                }
+            };
+
+            document.querySelectorAll('[data-horario-cerrado]').forEach((check) => {
+                const idx = check.getAttribute('data-horario-cerrado');
+                actualizarFilaHorario(idx);
+                check.addEventListener('change', () => actualizarFilaHorario(idx));
+                document.querySelector(`[data-horario-apertura="${idx}"]`)?.addEventListener('change', () => actualizarFilaHorario(idx));
+                document.querySelector(`[data-horario-cierre="${idx}"]`)?.addEventListener('change', () => actualizarFilaHorario(idx));
+            });
+
+            // 5. Botón rápido: Copiar Lunes a todos los días
+            const btnCopiarLunes = document.getElementById('btn-copiar-lunes');
+            const feedbackCopiar = document.getElementById('feedback-copiar-lunes');
+            btnCopiarLunes?.addEventListener('click', () => {
+                const cerradoLunes = document.querySelector('[data-horario-cerrado="0"]')?.checked ?? false;
+                const aperturaLunes = document.querySelector('[data-horario-apertura="0"]')?.value ?? '';
+                const cierreLunes = document.querySelector('[data-horario-cierre="0"]')?.value ?? '';
+
+                for (let i = 1; i < 7; i++) {
+                    const check = document.querySelector(`[data-horario-cerrado="${i}"]`);
+                    const apertura = document.querySelector(`[data-horario-apertura="${i}"]`);
+                    const cierre = document.querySelector(`[data-horario-cierre="${i}"]`);
+                    if (check) check.checked = cerradoLunes;
+                    if (apertura) apertura.value = aperturaLunes;
+                    if (cierre) cierre.value = cierreLunes;
+                    actualizarFilaHorario(String(i));
+                }
+
+                feedbackCopiar?.classList.remove('hidden');
+            });
+        });
+    </script>
+</section>
+</body>
+</html>
