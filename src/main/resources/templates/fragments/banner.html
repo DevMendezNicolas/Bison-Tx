@@ -5,7 +5,7 @@
      th:if="${mensaje != null and !#strings.isEmpty(mensaje)}"
      role="status"
      th:classappend="${tipo == 'error'} ? 'estado-borde-error' : (${tipo == 'aviso'} ? 'estado-borde-aviso' : 'estado-borde-ok')"
-     class="mb-5 flex items-start gap-3 rounded-lg border border-niebla/15 bg-acero px-4 py-3 text-sm text-niebla shadow-sm">
+     class="mb-5 flex items-start gap-3 rounded-lg border border-niebla/15 bg-acero px-4 py-3.5 text-[15px] text-niebla shadow-sm">
     <i th:if="${tipo == 'error'}" data-lucide="alert-circle" class="mt-0.5 h-5 w-5 shrink-0 text-coral"></i>
     <i th:if="${tipo == 'aviso'}" data-lucide="alert-triangle" class="mt-0.5 h-5 w-5 shrink-0 text-estadoAviso"></i>
     <i th:if="${tipo != 'error' and tipo != 'aviso'}" data-lucide="check-circle-2" class="mt-0.5 h-5 w-5 shrink-0 text-estadoOk"></i>

@@ -9,7 +9,7 @@
                     th:text="${aliasForm.id != null} ? 'Editar Alias de Cobro' : 'Nuevo Alias de Cobro'">
                     Alias de Cobro
                 </h3>
-                <p class="mt-0.5 text-xs text-niebla/75">
+                <p class="mt-0.5 text-sm text-niebla/85">
                     Cuenta habilitada para recibir señas y transferencias.
                 </p>
             </div>
@@ -34,10 +34,10 @@
                        data-drawer-autofocus
                        required
                        placeholder="complejo.bison.mp"
-                       class="input-uniforme min-h-[44px] w-full rounded-lg border border-niebla/20 bg-pizarra px-3.5 py-2.5 text-sm text-white placeholder-niebla/50 focus:border-coral focus:outline-none focus:ring-2 focus:ring-coral/30">
+                       class="input-uniforme min-h-[44px] w-full rounded-lg border border-niebla/20 bg-pizarra px-3.5 py-2.5 text-[15px] text-white placeholder-niebla/50 focus:border-coral focus:outline-none focus:ring-2 focus:ring-coral/30">
                 <p th:if="${#fields.hasErrors('alias')}"
                    th:errors="*{alias}"
-                   class="mt-1 text-xs font-medium text-coral"></p>
+                   class="mt-1 text-[13px] font-medium text-coral"></p>
             </div>
 
             <div>
@@ -49,10 +49,10 @@
                        th:field="*{cbuCvu}"
                        maxlength="22"
                        placeholder="22 dígitos"
-                       class="input-uniforme min-h-[44px] w-full rounded-lg border border-niebla/20 bg-pizarra px-3.5 py-2.5 text-sm text-white placeholder-niebla/50 focus:border-coral focus:outline-none focus:ring-2 focus:ring-coral/30">
+                       class="input-uniforme min-h-[44px] w-full rounded-lg border border-niebla/20 bg-pizarra px-3.5 py-2.5 text-[15px] text-white placeholder-niebla/50 focus:border-coral focus:outline-none focus:ring-2 focus:ring-coral/30">
                 <p th:if="${#fields.hasErrors('cbuCvu')}"
                    th:errors="*{cbuCvu}"
-                   class="mt-1 text-xs font-medium text-coral"></p>
+                   class="mt-1 text-[13px] font-medium text-coral"></p>
             </div>
 
             <div>
@@ -64,10 +64,10 @@
                        th:field="*{titular}"
                        required
                        placeholder="Nombre del titular"
-                       class="input-uniforme min-h-[44px] w-full rounded-lg border border-niebla/20 bg-pizarra px-3.5 py-2.5 text-sm text-white placeholder-niebla/50 focus:border-coral focus:outline-none focus:ring-2 focus:ring-coral/30">
+                       class="input-uniforme min-h-[44px] w-full rounded-lg border border-niebla/20 bg-pizarra px-3.5 py-2.5 text-[15px] text-white placeholder-niebla/50 focus:border-coral focus:outline-none focus:ring-2 focus:ring-coral/30">
                 <p th:if="${#fields.hasErrors('titular')}"
                    th:errors="*{titular}"
-                   class="mt-1 text-xs font-medium text-coral"></p>
+                   class="mt-1 text-[13px] font-medium text-coral"></p>
             </div>
 
             <div>
@@ -79,10 +79,10 @@
                        th:field="*{bancoBilletera}"
                        required
                        placeholder="Ej. Mercado Pago, Banco Nación"
-                       class="input-uniforme min-h-[44px] w-full rounded-lg border border-niebla/20 bg-pizarra px-3.5 py-2.5 text-sm text-white placeholder-niebla/50 focus:border-coral focus:outline-none focus:ring-2 focus:ring-coral/30">
+                       class="input-uniforme min-h-[44px] w-full rounded-lg border border-niebla/20 bg-pizarra px-3.5 py-2.5 text-[15px] text-white placeholder-niebla/50 focus:border-coral focus:outline-none focus:ring-2 focus:ring-coral/30">
                 <p th:if="${#fields.hasErrors('bancoBilletera')}"
                    th:errors="*{bancoBilletera}"
-                   class="mt-1 text-xs font-medium text-coral"></p>
+                   class="mt-1 text-[13px] font-medium text-coral"></p>
             </div>
 
             <label for="esPrincipal" class="inline-flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm text-niebla">

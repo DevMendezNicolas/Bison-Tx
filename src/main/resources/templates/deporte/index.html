@@ -12,7 +12,7 @@
     <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
             <h1 class="text-2xl font-bold tracking-tight text-white sm:text-3xl">Deportes</h1>
-            <p class="mt-1 text-sm text-niebla/80">
+            <p class="mt-1 text-sm text-niebla/90">
                 Catálogo de disciplinas disponibles para habilitar en las canchas del complejo.
             </p>
         </div>
@@ -33,26 +33,26 @@
         <div class="flex flex-col gap-2 border-b border-niebla/15 pb-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
                 <h2 class="text-lg font-bold text-white">Catálogo Rápido de Disciplinas</h2>
-                <p class="text-xs text-niebla/80">
+                <p class="text-sm text-niebla/85">
                     Seleccioná uno o varios deportes habituales para agregarlos en un solo clic.
                 </p>
             </div>
             <div class="flex items-center gap-2">
                 <button type="button"
                         onclick="seleccionarTodosSugeridos(true)"
-                        class="inline-flex min-h-[44px] items-center rounded-lg border border-niebla/25 bg-pizarra px-3 py-1.5 text-xs font-medium text-niebla transition hover:border-niebla/45 hover:text-white">
+                        class="inline-flex min-h-[44px] items-center rounded-lg border border-niebla/25 bg-pizarra px-3 py-1.5 text-[13px] font-medium text-niebla transition hover:border-niebla/45 hover:text-white">
                     Marcar todos
                 </button>
                 <button type="button"
                         onclick="seleccionarTodosSugeridos(false)"
-                        class="inline-flex min-h-[44px] items-center rounded-lg border border-niebla/20 bg-pizarra px-3 py-1.5 text-xs font-medium text-niebla/85 transition hover:border-niebla/45 hover:text-white">
+                        class="inline-flex min-h-[44px] items-center rounded-lg border border-niebla/20 bg-pizarra px-3 py-1.5 text-[13px] font-medium text-niebla/90 transition hover:border-niebla/45 hover:text-white">
                     Limpiar
                 </button>
             </div>
         </div>
 
         <form th:action="@{/deportes/sugeridos}" method="post" class="mt-4 space-y-4">
-            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
                 <label th:each="sug : ${sugeridosDisponibles}"
                        class="flex min-h-[44px] cursor-pointer items-start gap-3 rounded-lg border border-niebla/15 bg-pizarra p-3.5 transition hover:border-coral/60">
                     <input type="checkbox"
@@ -61,7 +61,7 @@
                            class="chk-deporte-sugerido mt-1 h-4 w-4 shrink-0 rounded border-niebla/30 bg-pizarra accent-coral">
                     <span class="min-w-0 flex-1">
                         <span class="block text-sm font-semibold text-white" th:text="${sug.nombre}">Deporte</span>
-                        <span class="mt-0.5 block text-xs leading-snug text-niebla/80" th:text="${sug.descripcion}">
+                        <span class="mt-0.5 block text-[13px] leading-snug text-niebla/90" th:text="${sug.descripcion}">
                             Descripción breve
                         </span>
                     </span>
@@ -69,7 +69,7 @@
             </div>
 
             <div class="flex flex-col gap-3 border-t border-niebla/15 pt-4 sm:flex-row sm:items-center sm:justify-between">
-                <p id="contador-sugeridos" class="text-xs font-medium text-niebla">
+                <p id="contador-sugeridos" class="text-[13px] font-medium text-niebla">
                     • 0 disciplinas seleccionadas
                 </p>
                 <button type="submit"
@@ -94,7 +94,7 @@
               hx-trigger="submit, change from:#filtro-estado, keyup changed delay:350ms from:#filtro-texto"
               class="grid grid-cols-1 gap-3 md:grid-cols-12 md:items-end">
             <div class="md:col-span-6">
-                <label for="filtro-texto" class="mb-1.5 block text-xs font-semibold text-niebla">
+                <label for="filtro-texto" class="mb-1.5 block text-sm font-semibold text-niebla">
                     Buscar por nombre o descripción
                 </label>
                 <div class="relative">
@@ -104,17 +104,17 @@
                            name="texto"
                            th:value="${texto}"
                            placeholder="Ej. Fútbol, Pádel, Tenis..."
-                           class="input-uniforme min-h-[44px] w-full rounded-lg py-2.5 pr-3.5 pl-9 text-sm">
+                           class="input-uniforme min-h-[44px] w-full rounded-lg py-2.5 pr-3.5 pl-9 text-[15px]">
                 </div>
             </div>
 
             <div class="md:col-span-3">
-                <label for="filtro-estado" class="mb-1.5 block text-xs font-semibold text-niebla">
+                <label for="filtro-estado" class="mb-1.5 block text-sm font-semibold text-niebla">
                     Estado
                 </label>
                 <select id="filtro-estado"
                         name="soloActivos"
-                        class="input-uniforme min-h-[44px] w-full rounded-lg px-3 py-2.5 text-sm">
+                        class="input-uniforme min-h-[44px] w-full rounded-lg px-3 py-2.5 text-[15px]">
                     <option value="" th:selected="${soloActivos == null}">Todos</option>
                     <option value="true" th:selected="${soloActivos != null and soloActivos}">Solo activos</option>
                     <option value="false" th:selected="${soloActivos != null and !soloActivos}">Solo inactivos</option>
@@ -158,7 +158,7 @@
            data-drawer-panel
            th:attr="data-drawer-open=${drawerAbierto} ? 'true' : 'false'"
            th:classappend="${drawerAbierto} ? 'translate-x-0' : 'translate-x-full'"
-           class="panel-deslizable fixed inset-y-0 right-0 z-50 w-full overflow-y-auto border-l border-niebla/15 bg-acero p-5 shadow-2xl sm:max-w-md sm:p-6"
+           class="panel-deslizable fixed inset-y-0 right-0 z-50 w-full overflow-y-auto border-l border-niebla/15 bg-acero p-5 shadow-2xl sm:max-w-lg sm:p-6"
            aria-label="Panel lateral de deporte">
         <div id="drawer-deporte-contenido" class="h-full">
             <div th:replace="~{deporte/fragments/deporte-drawer :: formularioDeporte}"></div>

@@ -167,8 +167,8 @@ Dentro de cada módulo funcional (`complejo`, `usuario`, `cliente`, `deporte`, `
   - **Motion o GSAP** y **Lucide Icons** (vía CDN unpkg/jsdelivr).
 
 ### Estructura de Navegación y Disposición
-1. **Navbar superior:** Barra fija con acciones críticas globales (botón de menú para abrir Sidebar en mobile/tablet, acceso a Inicio/Tablero, indicador de usuario, estado de caja y rol activo, botón de Cerrar Sesión).
-2. **Sidebar lateral:** Navegación principal entre módulos del sistema (Turnos, Clientes, Canchas, Deportes, Caja/Pagos, Cupones y Configuración/Usuarios según permisos del rol). Fijo en desktop (`lg+`) y *off-canvas* deslizable en mobile/tablet.
+1. **Navbar superior:** Barra fija con acciones críticas globales (botón de menú para abrir Sidebar en mobile/tablet, botón para colapsar/expandir Sidebar en desktop, acceso a Inicio/Tablero, indicador de usuario y rol activo, botón de Cerrar Sesión).
+2. **Sidebar lateral:** Navegación principal entre módulos del sistema (Inicio, Turnos, Canchas, Deportes, Config. del Complejo, Mi Perfil y módulos próximos según permisos del rol). Fijo y colapsable en desktop (`lg+`, `256px` expandido / `76px` compacto) y *off-canvas* deslizable en mobile/tablet.
 3. **Menús / paneles laterales deslizables (*slide-over drawers*):** Permitidos para acciones operativas rápidas sin abandonar el contexto actual (por ejemplo, crear o editar un turno desde la vista de agenda, buscar/crear cliente o registrar un cobro parcial).
 
 ### Diseño Responsive Obligatorio (Mobile, Tablet y Desktop)
@@ -180,11 +180,12 @@ Toda vista, fragmento HTMX y componente nuevo debe diseñarse con enfoque **Mobi
    - **Tablas operativas transformadas en tarjetas apiladas** con borde lateral izquierdo de `4px` según estado (reservando `overflow-x-auto` únicamente para grillas horarias/calendarios).
    - Áreas táctiles mínimas de `44px × 44px` (`min-h-[44px]`) en botones, inputs y enlaces interactivos.
 2. **Tablet (`768px – 1023px`, `md`):**
-   - Sidebar en modo *off-canvas* desde el Navbar superior; grids de `2` columnas y *drawers* con ancho máximo controlado (`max-w-md` / `max-w-lg`).
+   - Sidebar en modo *off-canvas* desde el Navbar superior; grids de `2` columnas y *drawers* con ancho máximo controlado (`max-w-lg` / `max-w-xl`).
    - Listados en tarjetas de `2` columnas o tablas compactas con `overflow-x-auto` según densidad de datos.
 3. **Desktop (`>= 1024px`, `lg+`):**
-   - Sidebar fijo lateral (`w-64`), Navbar superior fijo, área de trabajo fluida y *drawers* laterales de `420px–520px`.
+   - Sidebar fijo lateral (`w-64` expandido / `76px` colapsado), Navbar superior fijo, área de trabajo fluida al 100% del ancho útil (`w-full`, sin márgenes restrictivos) y *drawers* laterales amplios (`512px` en catálogos/alias y hasta `672px` en gestión de turnos).
    - Grids de `3` a `4` columnas y pantallas divididas (*split-screen*, como `/login`, ocultando el panel visual secundario en mobile/tablet).
+   - Escala tipográfica legible sobre tema oscuro: mínimo `13px` en metadatos/errores, `14px` (`text-sm`) en cuerpo, etiquetas y celdas operativas, y `15px` en inputs/selects.
 
 ### Paleta de Colores Obligatoria (Uso Estricto — Dark Slate Uniforme)
 No utilizar colores fuera de esta paleta y sus gradientes definidos, manteniendo bajo contraste tonal entre el fondo general (`#2C394B`) y las superficies principales (`#334756`):

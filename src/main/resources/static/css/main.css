@@ -69,7 +69,25 @@ body {
   border-left: 4px solid var(--color-coral);
 }
 
-/* Transición suave para sidebar off-canvas y drawers */
+/* Transición suave para sidebar off-canvas, colapso desktop y drawers */
 .panel-deslizable {
-  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), width 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (min-width: 1024px) {
+  #sidebar-principal.sidebar-colapsado {
+    width: 76px;
+  }
+
+  #sidebar-principal.sidebar-colapsado .sidebar-label,
+  #sidebar-principal.sidebar-colapsado .sidebar-section-title,
+  #sidebar-principal.sidebar-colapsado .sidebar-footer-text {
+    display: none;
+  }
+
+  #sidebar-principal.sidebar-colapsado .sidebar-item {
+    justify-content: center;
+    padding-left: 0;
+    padding-right: 0;
+  }
 }
