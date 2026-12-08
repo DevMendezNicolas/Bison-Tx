@@ -21,8 +21,9 @@
             </button>
         </div>
 
-        <form th:action="@{/deportes/guardar}" th:object="${deporteForm}" method="post" class="mt-5 space-y-4" novalidate>
+        <form th:action="@{/deportes/guardar}" th:object="${deporteForm}" method="post" enctype="multipart/form-data" class="mt-5 space-y-4" novalidate>
             <input type="hidden" th:field="*{id}">
+            <input type="hidden" th:field="*{imagenRuta}">
 
             <div>
                 <label for="deporte-nombre" class="mb-1.5 block text-sm font-medium text-niebla">
@@ -35,7 +36,7 @@
                        maxlength="80"
                        data-drawer-autofocus
                        placeholder="Ej. Fútbol 5, Pádel, Tenis"
-                       class="input-uniforme min-h-[44px] w-full rounded-lg px-3.5 py-2.5 text-sm">
+                       class="input-uniforme min-h-[44px] w-full rounded-lg px-3.5 py-2.5 text-[15px]">
                 <p th:if="${#fields.hasErrors('nombre')}"
                    th:errors="*{nombre}"
                    class="mt-1 text-[13px] font-medium text-coral"></p>
@@ -56,22 +57,51 @@
                    class="mt-1 text-[13px] font-medium text-coral"></p>
             </div>
 
-            <div>
-                <label for="deporte-imagenRuta" class="mb-1.5 block text-sm font-medium text-niebla">
-                    Ruta / URL de imagen (opcional)
+            <div class="space-y-2.5">
+                <label for="archivoImagenDeporte" class="block text-sm font-medium text-niebla">
+                    Imagen del deporte (opcional)
                 </label>
-                <input id="deporte-imagenRuta"
-                       type="text"
-                       maxlength="255"
-                       th:field="*{imagenRuta}"
-                       placeholder="/images/deporte-default.jpg"
-                       class="input-uniforme min-h-[44px] w-full rounded-lg px-3.5 py-2.5 text-[15px]">
-                <p class="mt-1 text-[13px] text-niebla/85">
-                    Si queda vacío se mostrará la imagen deportiva predeterminada del complejo.
+                <div class="overflow-hidden rounded-xl border border-niebla/15 bg-pizarra p-2">
+                    <div class="aspect-[16/9] overflow-hidden rounded-lg bg-abismo/40">
+                        <img id="preview-imagen-deporte"
+                             th:src="@{${#strings.isEmpty(deporteForm.imagenRuta) ? '/images/deporte-default.jpg' : deporteForm.imagenRuta}}"
+                             th:data-initial-src="${#strings.isEmpty(deporteForm.imagenRuta) ? '' : deporteForm.imagenRuta}"
+                             alt="Vista previa del deporte"
+                             onerror="this.onerror=null;this.src='/images/deporte-default.jpg';"
+                             class="h-full w-full object-cover">
+                    </div>
+                </div>
+                <input id="archivoImagenDeporte"
+                       name="archivoImagen"
+                       type="file"
+                       accept=".jpg,.jpeg,.jfif,.png,.webp,image/jpeg,image/png,image/webp"
+                       data-image-upload
+                       data-image-preview="#preview-imagen-deporte"
+                       data-image-error="#error-imagen-deporte"
+                       data-image-remove-target="#quitarImagenDeporte"
+                       data-image-default="/images/deporte-default.jpg"
+                       class="input-uniforme min-h-[44px] w-full rounded-lg px-3 py-2 text-[15px] text-niebla file:mr-3 file:min-h-[32px] file:cursor-pointer file:rounded-md file:border-0 file:bg-coral/20 file:px-3 file:py-1 file:text-sm file:font-semibold file:text-white hover:file:bg-coral/35 focus:outline-none">
+                <p class="text-[13px] text-niebla/85">
+                    Formatos permitidos: JPG, PNG o WEBP (máx. 5 MB). Si no subís una imagen se usará la predeterminada.
                 </p>
+                <p id="error-imagen-deporte" class="hidden text-[13px] font-medium text-coral"></p>
                 <p th:if="${#fields.hasErrors('imagenRuta')}"
                    th:errors="*{imagenRuta}"
-                   class="mt-1 text-[13px] font-medium text-coral"></p>
+                   class="text-[13px] font-medium text-coral"></p>
+                <label th:if="*{!#strings.isEmpty(imagenRuta)}"
+                       for="quitarImagenDeporte"
+                       class="flex min-h-[44px] cursor-pointer items-center gap-2.5 rounded-lg border border-niebla/15 bg-pizarra px-3 py-2 text-sm text-niebla transition hover:border-coral/40">
+                    <input id="quitarImagenDeporte"
+                           type="checkbox"
+                           th:field="*{quitarImagen}"
+                           data-image-remove
+                           data-image-input="#archivoImagenDeporte"
+                           data-image-preview="#preview-imagen-deporte"
+                           data-image-error="#error-imagen-deporte"
+                           data-image-default="/images/deporte-default.jpg"
+                           class="h-4 w-4 rounded border-niebla/30 bg-pizarra text-coral focus:ring-coral/40">
+                    <span>Quitar imagen actual y volver a la predeterminada</span>
+                </label>
             </div>
 
             <div class="flex flex-col-reverse gap-3 border-t border-niebla/15 pt-4 sm:flex-row sm:justify-end">

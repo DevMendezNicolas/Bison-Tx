@@ -18,11 +18,22 @@ public record DeporteForm(
 
 	@Nullable
 	@Size(max = 255, message = "La ruta de imagen no puede superar los 255 caracteres")
-	String imagenRuta
+	String imagenRuta,
+
+	@Nullable
+	Boolean quitarImagen
 ) {
 
+	public DeporteForm {
+		quitarImagen = Boolean.TRUE.equals(quitarImagen);
+	}
+
+	public boolean quitarImagenActiva() {
+		return Boolean.TRUE.equals(quitarImagen);
+	}
+
 	public static DeporteForm vacio() {
-		return new DeporteForm(null, "", null, null);
+		return new DeporteForm(null, "", null, null, false);
 	}
 
 }

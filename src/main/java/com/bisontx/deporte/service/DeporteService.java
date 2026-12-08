@@ -7,6 +7,7 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.web.multipart.MultipartFile;
 
 public interface DeporteService {
 
@@ -18,7 +19,7 @@ public interface DeporteService {
 
 	DeporteForm obtenerFormulario(Long id);
 
-	void guardar(DeporteForm form);
+	void guardar(DeporteForm form, @Nullable MultipartFile archivoImagen);
 
 	int cambiarEstado(Long id, boolean activo);
 

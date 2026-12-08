@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Error — Bison-tx</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script th:src="@{/js/tailwind-config.js}"></script>
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+    <script src="https://unpkg.com/lucide@0.474.0/dist/umd/lucide.min.js" defer></script>
+    <script th:src="@{/js/ui.js}" defer></script>
+</head>
+
+<body class="min-h-screen overflow-x-hidden bg-pizarra text-niebla antialiased">
+    <main class="flex min-h-screen items-center justify-center px-4 py-8 sm:px-6">
+        <div class="w-full max-w-xl space-y-6">
+            <div class="flex items-center justify-center gap-3">
+                <img th:if="${complejoMarca != null and !#strings.isEmpty(complejoMarca.logoRuta)}"
+                     th:src="@{${complejoMarca.logoRuta}}"
+                     th:alt="${complejoMarca.nombre}"
+                     onerror="this.classList.add('hidden'); this.nextElementSibling?.classList.remove('hidden');"
+                     class="h-10 w-10 shrink-0 rounded-lg border border-coral/40 bg-abismo object-cover">
+                <span th:classappend="${complejoMarca != null and !#strings.isEmpty(complejoMarca.logoRuta)} ? 'hidden' : ''"
+                      class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-coral/40 bg-abismo text-base font-bold text-coral">
+                    B
+                </span>
+                <div>
+                    <p class="text-lg font-bold tracking-tight text-white">Bison-<span class="text-coral">tx</span></p>
+                    <p class="text-[13px] font-semibold text-niebla/85"
+                       th:text="${complejoMarca != null and !#strings.isEmpty(complejoMarca.nombre)} ? ${complejoMarca.nombre} : 'Complejo Deportivo'">Complejo Deportivo</p>
+                </div>
+            </div>
+
+            <div class="superficie-card estado-borde-error space-y-5 rounded-xl p-6 sm:p-8">
+                <div class="flex items-start gap-3.5">
+                    <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-coral/40 bg-pizarra text-coral">
+                        <i data-lucide="alert-triangle" class="h-5 w-5"></i>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <span th:if="${status != null}"
+                                  th:text="${'HTTP ' + status}"
+                                  class="rounded-md border border-coral/40 bg-coral/15 px-2.5 py-0.5 text-[13px] font-semibold text-coral">
+                                HTTP 500
+                            </span>
+                            <h1 class="text-xl font-bold text-white sm:text-2xl"
+                                th:text="${status == 413} ? 'La solicitud supera el límite permitido' : 'No pudimos completar la solicitud'">
+                                No pudimos completar la solicitud
+                            </h1>
+                        </div>
+                        <p class="mt-2 text-sm leading-relaxed text-niebla"
+                           th:text="${status == 413} ? 'El archivo o la cantidad de campos enviados excede el límite configurado del servidor. Verificá que la imagen sea JPG, JFIF, PNG o WEBP y no supere los 5 MB.' : 'Ocurrió un inconveniente al procesar la página o la solicitud enviada. Si estabas subiendo un archivo, verificá que sea JPG, JFIF, PNG o WEBP y no supere los 5 MB.'">
+                            Ocurrió un inconveniente al procesar la página o la solicitud enviada. Si estabas subiendo un archivo, verificá que sea JPG, PNG o WEBP y no supere los 5 MB.
+                        </p>
+                        <p th:if="${error != null and !#strings.isEmpty(error)}"
+                           class="mt-2 text-[13px] text-niebla/75">
+                            Detalle técnico: <span class="font-medium text-niebla" th:text="${error}">Internal Server Error</span>
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flex flex-col gap-3 border-t border-niebla/15 pt-4 sm:flex-row sm:flex-wrap sm:items-center">
+                    <a th:href="@{/inicio}"
+                       class="bg-cta-coral inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold shadow-sm sm:w-auto">
+                        <i data-lucide="home" class="h-4 w-4"></i>
+                        <span>Ir al Inicio</span>
+                    </a>
+                    <a th:href="@{/login}"
+                       class="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border border-niebla/25 bg-pizarra px-5 py-2.5 text-sm font-semibold text-white transition hover:border-coral sm:w-auto">
+                        <i data-lucide="log-in" class="h-4 w-4 text-niebla"></i>
+                        <span>Ir a Iniciar Sesión</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </main>
+</body>
+
+</html>

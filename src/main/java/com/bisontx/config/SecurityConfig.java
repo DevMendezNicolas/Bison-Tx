@@ -6,6 +6,8 @@ import com.bisontx.security.JwtProperties;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.security.autoconfigure.web.servlet.SecurityFilterProperties;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -23,6 +25,7 @@ import org.springframework.security.web.authentication.session.NullAuthenticated
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
+import org.springframework.web.multipart.support.MultipartFilter;
 
 @Configuration
 @EnableWebSecurity
@@ -58,7 +61,7 @@ public class SecurityConfig {
 			.httpBasic(AbstractHttpConfigurer::disable)
 			.logout(AbstractHttpConfigurer::disable)
 			.authorizeHttpRequests(auth -> auth
-				.requestMatchers("/", "/login", "/restablecer-password/**", "/css/**", "/images/**", "/js/**", "/favicon.ico", "/error").permitAll()
+				.requestMatchers("/", "/login", "/restablecer-password/**", "/css/**", "/images/**", "/uploads/**", "/js/**", "/favicon.ico", "/error").permitAll()
 				.anyRequest().authenticated()
 			)
 			.exceptionHandling(ex -> ex
@@ -83,6 +86,17 @@ public class SecurityConfig {
 			.addFilterAfter(new CsrfCookieFilter(), CsrfFilter.class);
 
 		return http.build();
+	}
+
+	@Bean
+	public FilterRegistrationBean<MultipartFilter> multipartFilterRegistration() {
+		MultipartFilter multipartFilter = new MultipartFilter();
+		multipartFilter.setMultipartResolverBeanName("multipartResolver");
+
+		FilterRegistrationBean<MultipartFilter> registration = new FilterRegistrationBean<>(multipartFilter);
+		registration.addUrlPatterns("/*");
+		registration.setOrder(SecurityFilterProperties.DEFAULT_FILTER_ORDER - 1);
+		return registration;
 	}
 
 	@Bean

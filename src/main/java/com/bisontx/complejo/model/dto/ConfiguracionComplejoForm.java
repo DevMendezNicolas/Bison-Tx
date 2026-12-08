@@ -41,6 +41,9 @@ public record ConfiguracionComplejoForm(
 	@Size(max = 255, message = "La ruta del logo no puede superar los 255 caracteres")
 	String logoRuta,
 
+	@Nullable
+	Boolean quitarLogo,
+
 	@NotNull(message = "El porcentaje de seña sugerido es obligatorio")
 	@DecimalMin(value = "0.00", message = "El porcentaje de seña no puede ser negativo")
 	@DecimalMax(value = "100.00", message = "El porcentaje de seña no puede superar el 100%")
@@ -58,4 +61,13 @@ public record ConfiguracionComplejoForm(
 	@Size(max = 2000, message = "Las políticas de cancelación no pueden superar los 2000 caracteres")
 	String politicasCancelacion
 ) {
+
+	public ConfiguracionComplejoForm {
+		quitarLogo = Boolean.TRUE.equals(quitarLogo);
+	}
+
+	public boolean quitarLogoActivo() {
+		return Boolean.TRUE.equals(quitarLogo);
+	}
+
 }

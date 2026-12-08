@@ -49,9 +49,11 @@
     <form th:action="@{/canchas/guardar}"
           th:object="${canchaForm}"
           method="post"
+          enctype="multipart/form-data"
           novalidate
           class="space-y-6">
         <input type="hidden" th:field="*{id}">
+        <input type="hidden" th:field="*{imagenRuta}">
 
         <!-- Bloque 1: Datos principales e imagen -->
         <div id="bloque-datos"
@@ -103,18 +105,40 @@
                     </div>
 
                     <div>
-                        <label for="imagenRuta" class="mb-1.5 block text-sm font-medium text-niebla">
-                            Ruta o URL de imagen (opcional)
+                        <label for="archivoImagenCancha" class="mb-1.5 block text-sm font-medium text-niebla">
+                            Imagen de la cancha (opcional)
                         </label>
-                        <input id="imagenRuta"
-                               type="text"
-                               th:field="*{imagenRuta}"
-                               maxlength="255"
-                               placeholder="/images/cancha-default.jpg"
-                               class="input-uniforme min-h-[44px] w-full rounded-lg px-3.5 py-2.5 text-[15px] placeholder:text-niebla/55 focus:outline-none">
+                        <input id="archivoImagenCancha"
+                               name="archivoImagen"
+                               type="file"
+                               accept=".jpg,.jpeg,.jfif,.png,.webp,image/jpeg,image/png,image/webp"
+                               data-image-upload
+                               data-image-preview="#preview-imagen-cancha"
+                               data-image-error="#error-imagen-cancha"
+                               data-image-remove-target="#quitarImagenCancha"
+                               data-image-default="/images/cancha-default.jpg"
+                               class="input-uniforme min-h-[44px] w-full rounded-lg px-3 py-2 text-[15px] text-niebla file:mr-3 file:min-h-[32px] file:cursor-pointer file:rounded-md file:border-0 file:bg-coral/20 file:px-3 file:py-1 file:text-sm file:font-semibold file:text-white hover:file:bg-coral/35 focus:outline-none">
+                        <p class="mt-1 text-[13px] text-niebla/80">
+                            Formatos permitidos: JPG, PNG o WEBP. Tamaño máximo: 5 MB.
+                        </p>
+                        <p id="error-imagen-cancha" class="mt-1 hidden text-[13px] font-medium text-coral"></p>
                         <p th:if="${#fields.hasErrors('imagenRuta')}"
                            th:errors="*{imagenRuta}"
                            class="mt-1 text-[13px] font-medium text-coral"></p>
+                        <label th:if="*{!#strings.isEmpty(imagenRuta)}"
+                               for="quitarImagenCancha"
+                               class="mt-2.5 flex min-h-[44px] cursor-pointer items-center gap-2.5 rounded-lg border border-niebla/15 bg-pizarra px-3 py-2 text-sm text-niebla transition hover:border-coral/40">
+                            <input id="quitarImagenCancha"
+                                   type="checkbox"
+                                   th:field="*{quitarImagen}"
+                                   data-image-remove
+                                   data-image-input="#archivoImagenCancha"
+                                   data-image-preview="#preview-imagen-cancha"
+                                   data-image-error="#error-imagen-cancha"
+                                   data-image-default="/images/cancha-default.jpg"
+                                   class="h-4 w-4 rounded border-niebla/30 bg-pizarra text-coral focus:ring-coral/40">
+                            <span>Quitar imagen actual y volver a la predeterminada</span>
+                        </label>
                     </div>
 
                     <!-- Checkboxes de características -->
@@ -192,12 +216,13 @@
                         <div class="aspect-[16/9] overflow-hidden rounded-lg bg-abismo/40">
                             <img id="preview-imagen-cancha"
                                  th:src="@{${#strings.isEmpty(canchaForm.imagenRuta) ? '/images/cancha-default.jpg' : canchaForm.imagenRuta}}"
+                                 th:data-initial-src="${#strings.isEmpty(canchaForm.imagenRuta) ? '' : canchaForm.imagenRuta}"
                                  alt="Vista previa de cancha"
                                  onerror="this.onerror=null;this.src='/images/cancha-default.jpg';"
                                  class="h-full w-full object-cover">
                         </div>
                         <p class="mt-2 px-1 text-[13px] text-niebla/85">
-                            Si dejás el campo vacío se mostrará la imagen predeterminada del complejo.
+                            Si no subís una imagen se mostrará la predeterminada del complejo.
                         </p>
                     </div>
                 </div>
@@ -501,18 +526,7 @@
 
     <script>
         document.addEventListener('DOMContentLoaded', () => {
-            // 1. Vista previa de imagen de cancha
-            const inputImagen = document.getElementById('imagenRuta');
-            const previewImagen = document.getElementById('preview-imagen-cancha');
-            const actualizarPreview = () => {
-                if (!inputImagen || !previewImagen) return;
-                const ruta = inputImagen.value.trim();
-                previewImagen.src = ruta !== '' ? ruta : '/images/cancha-default.jpg';
-            };
-            inputImagen?.addEventListener('change', actualizarPreview);
-            inputImagen?.addEventListener('blur', actualizarPreview);
-
-            // 1b. Panel de costo de iluminación nocturna
+            // 1. Panel de costo de iluminación nocturna
             const checkIluminacion = document.getElementById('iluminacion');
             const panelCostoIluminacion = document.getElementById('panel-costo-iluminacion');
             const inputCostoIluminacion = document.getElementById('costoIluminacion');

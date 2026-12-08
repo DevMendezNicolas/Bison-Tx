@@ -1,7 +1,10 @@
 package com.bisontx.complejo.service;
 
+import com.bisontx.common.service.AlmacenamientoImagenService;
+import com.bisontx.common.service.CategoriaImagen;
 import com.bisontx.complejo.model.dto.AliasPagoForm;
 import com.bisontx.complejo.model.dto.AliasPagoView;
+import com.bisontx.complejo.model.dto.ComplejoMarcaView;
 import com.bisontx.complejo.model.dto.ConfiguracionComplejoForm;
 import com.bisontx.complejo.model.entity.AliasPago;
 import com.bisontx.complejo.model.entity.ConfiguracionComplejo;
@@ -12,19 +15,31 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 @Service
 public class ComplejoServiceImpl implements ComplejoService {
 
 	private final ConfiguracionComplejoRepository complejoRepository;
 	private final AliasPagoRepository aliasPagoRepository;
+	private final AlmacenamientoImagenService almacenamientoImagenService;
 
 	public ComplejoServiceImpl(
 		ConfiguracionComplejoRepository complejoRepository,
-		AliasPagoRepository aliasPagoRepository
+		AliasPagoRepository aliasPagoRepository,
+		AlmacenamientoImagenService almacenamientoImagenService
 	) {
 		this.complejoRepository = complejoRepository;
 		this.aliasPagoRepository = aliasPagoRepository;
+		this.almacenamientoImagenService = almacenamientoImagenService;
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public ComplejoMarcaView obtenerMarcaPublica() {
+		return complejoRepository.findFirstByOrderByIdAsc()
+			.map(c -> new ComplejoMarcaView(c.getNombre(), c.getLogoRuta()))
+			.orElse(new ComplejoMarcaView("Bison-tx", null));
 	}
 
 	@Override
@@ -39,6 +54,7 @@ public class ComplejoServiceImpl implements ComplejoService {
 			complejo.getTelefono(),
 			complejo.getEmailContacto(),
 			complejo.getLogoRuta(),
+			false,
 			complejo.getPorcentajeSenaSugerido(),
 			complejo.getToleranciaNoShowMinutos(),
 			complejo.getHorasAnticipacionCancelacion(),
@@ -48,20 +64,45 @@ public class ComplejoServiceImpl implements ComplejoService {
 
 	@Override
 	@Transactional
-	public void actualizarConfiguracion(ConfiguracionComplejoForm form) {
+	public void actualizarConfiguracion(ConfiguracionComplejoForm form, @Nullable MultipartFile archivoLogo) {
 		ConfiguracionComplejo complejo = obtenerComplejoSingleton();
-		complejo.setNombre(form.nombre().trim());
-		complejo.setRazonSocial(normalizarTextoOpcional(form.razonSocial()));
-		complejo.setCuit(normalizarTextoOpcional(form.cuit()));
-		complejo.setDireccion(form.direccion().trim());
-		complejo.setTelefono(form.telefono().trim());
-		complejo.setEmailContacto(normalizarEmailOpcional(form.emailContacto()));
-		complejo.setLogoRuta(normalizarTextoOpcional(form.logoRuta()));
-		complejo.setPorcentajeSenaSugerido(form.porcentajeSenaSugerido());
-		complejo.setToleranciaNoShowMinutos(form.toleranciaNoShowMinutos());
-		complejo.setHorasAnticipacionCancelacion(form.horasAnticipacionCancelacion());
-		complejo.setPoliticasCancelacion(normalizarTextoOpcional(form.politicasCancelacion()));
-		complejoRepository.save(complejo);
+		boolean hayArchivoNuevo = archivoLogo != null && !archivoLogo.isEmpty();
+		if (hayArchivoNuevo) {
+			almacenamientoImagenService.validarImagen(archivoLogo);
+		}
+
+		String logoAnterior = complejo.getLogoRuta();
+		String logoNuevo = logoAnterior;
+		String rutaRecienGuardada = null;
+
+		try {
+			if (hayArchivoNuevo && archivoLogo != null) {
+				rutaRecienGuardada = almacenamientoImagenService.guardarImagen(archivoLogo, CategoriaImagen.COMPLEJO);
+				logoNuevo = rutaRecienGuardada;
+			} else if (form.quitarLogoActivo()) {
+				logoNuevo = null;
+			}
+
+			complejo.setNombre(form.nombre().trim());
+			complejo.setRazonSocial(normalizarTextoOpcional(form.razonSocial()));
+			complejo.setCuit(normalizarTextoOpcional(form.cuit()));
+			complejo.setDireccion(form.direccion().trim());
+			complejo.setTelefono(form.telefono().trim());
+			complejo.setEmailContacto(normalizarEmailOpcional(form.emailContacto()));
+			complejo.setLogoRuta(logoNuevo);
+			complejo.setPorcentajeSenaSugerido(form.porcentajeSenaSugerido());
+			complejo.setToleranciaNoShowMinutos(form.toleranciaNoShowMinutos());
+			complejo.setHorasAnticipacionCancelacion(form.horasAnticipacionCancelacion());
+			complejo.setPoliticasCancelacion(normalizarTextoOpcional(form.politicasCancelacion()));
+			complejoRepository.save(complejo);
+		} catch (RuntimeException ex) {
+			almacenamientoImagenService.eliminarSiEsLocal(rutaRecienGuardada);
+			throw ex;
+		}
+
+		if (logoAnterior != null && !logoAnterior.equals(logoNuevo)) {
+			almacenamientoImagenService.eliminarSiEsLocal(logoAnterior);
+		}
 	}
 
 	@Override

@@ -34,8 +34,13 @@
                 </button>
                 <a th:href="@{/inicio}"
                     class="flex min-h-[44px] items-center gap-2.5 font-semibold tracking-tight text-white">
-                    <span
-                        class="bg-cta-coral flex h-9 w-9 items-center justify-center rounded-lg font-bold text-white shadow-sm">B</span>
+                    <img th:if="${complejoMarca != null and !#strings.isEmpty(complejoMarca.logoRuta)}"
+                         th:src="@{${complejoMarca.logoRuta}}"
+                         th:alt="${complejoMarca.nombre}"
+                         onerror="this.classList.add('hidden'); this.nextElementSibling?.classList.remove('hidden');"
+                         class="h-9 w-9 shrink-0 rounded-lg border border-niebla/20 bg-pizarra object-cover shadow-sm">
+                    <span th:classappend="${complejoMarca != null and !#strings.isEmpty(complejoMarca.logoRuta)} ? 'hidden' : ''"
+                          class="bg-cta-coral flex h-9 w-9 shrink-0 items-center justify-center rounded-lg font-bold text-white shadow-sm">B</span>
                     <span class="text-lg">Bison-tx</span>
                 </a>
             </div>
