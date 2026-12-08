@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="drawerNuevoTurno" class="flex min-h-full flex-col justify-between">
+    <div>
+        <!-- Encabezado del drawer -->
+        <div class="flex items-start justify-between gap-3 border-b border-niebla/15 pb-4">
+            <div>
+                <h2 class="text-lg font-bold text-white">Agendar Nuevo Turno</h2>
+                <p class="mt-0.5 text-sm text-niebla/85">
+                    Definí horario, deporte, frecuencia, datos del cliente y cobro inicial.
+                </p>
+            </div>
+            <button type="button"
+                    onclick="cerrarDrawerTurno()"
+                    aria-label="Cerrar panel"
+                    class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-niebla transition hover:bg-pizarra hover:text-white">
+                <i data-lucide="x" class="h-5 w-5"></i>
+            </button>
+        </div>
+
+        <div th:if="${#lists.isEmpty(deportesCancha)}"
+             class="estado-borde-error mt-5 rounded-lg border border-coral/40 bg-pizarra p-4 text-sm text-niebla">
+            <p class="font-semibold text-coral">Sin deportes habilitados en esta cancha</p>
+            <p class="mt-1">Habilitá al menos un deporte con duración y precio desde Canchas para poder reservar.</p>
+        </div>
+
+        <form th:if="${!#lists.isEmpty(deportesCancha)}"
+              id="form-nuevo-turno"
+              th:action="@{/turnos/reservar}"
+              th:object="${reservaForm}"
+              method="post"
+              class="mt-5 space-y-5"
+              novalidate>
+            <input type="hidden" name="canchaId" th:value="*{canchaId}">
+            <input type="hidden" name="fechaInicioAgenda" th:value="${fechaInicioAgenda}">
+
+            <!-- 1. Fecha, Hora, Deporte y Bloques (con preview HTMX GET en vivo) -->
+            <div class="space-y-3.5">
+                <h3 class="text-[13px] font-semibold uppercase tracking-wider text-niebla/90">1. Horario y Disciplina</h3>
+
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                        <label for="turno-fecha" class="mb-1.5 block text-sm font-semibold text-niebla">Día del turno *</label>
+                        <input id="turno-fecha"
+                               name="fechaOperativa"
+                               type="date"
+                               th:value="*{fechaOperativa}"
+                               required
+                               th:hx-get="@{/turnos/preview-disponibilidad}"
+                               hx-trigger="change"
+                               hx-target="#preview-disponibilidad-turno"
+                               hx-swap="innerHTML"
+                               hx-include="#form-nuevo-turno"
+                               class="input-uniforme min-h-[44px] w-full rounded-lg border px-3 py-2 text-[15px]">
+                    </div>
+
+                    <div>
+                        <label for="turno-hora" class="mb-1.5 block text-sm font-semibold text-niebla">Hora de inicio *</label>
+                        <input id="turno-hora"
+                               name="horaInicio"
+                               type="time"
+                               step="900"
+                               data-drawer-autofocus="true"
+                               th:value="*{horaInicio != null ? #temporals.format(horaInicio, 'HH:mm') : ''}"
+                               required
+                               th:hx-get="@{/turnos/preview-disponibilidad}"
+                               hx-trigger="change, input changed delay:300ms"
+                               hx-target="#preview-disponibilidad-turno"
+                               hx-swap="innerHTML"
+                               hx-include="#form-nuevo-turno"
+                               class="input-uniforme min-h-[44px] w-full rounded-lg border px-3 py-2 text-[15px]">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-12">
+                    <div class="sm:col-span-8">
+                        <label for="turno-deporte" class="mb-1.5 block text-sm font-semibold text-niebla">Deporte habilitado *</label>
+                        <select id="turno-deporte"
+                                name="deporteId"
+                                required
+                                th:hx-get="@{/turnos/preview-disponibilidad}"
+                                hx-trigger="change"
+                                hx-target="#preview-disponibilidad-turno"
+                                hx-swap="innerHTML"
+                                hx-include="#form-nuevo-turno"
+                                class="input-uniforme min-h-[44px] w-full rounded-lg border px-3 py-2 text-[15px]">
+                            <option th:each="dep : ${deportesCancha}"
+                                    th:value="${dep.deporteId}"
+                                    th:selected="${reservaForm.deporteId != null and reservaForm.deporteId == dep.deporteId}"
+                                    th:text="${dep.deporteNombre} + ' · ' + ${dep.duracionTurnoMinutos} + ' min · $' + ${#numbers.formatDecimal(dep.precioTurno, 1, 'POINT', 2, 'COMMA')}">
+                                Fútbol 5 · 60 min · $25.000,00
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="sm:col-span-4">
+                        <label for="turno-bloques" class="mb-1.5 block text-sm font-semibold text-niebla">Bloques</label>
+                        <select id="turno-bloques"
+                                name="bloquesConsecutivos"
+                                th:hx-get="@{/turnos/preview-disponibilidad}"
+                                hx-trigger="change"
+                                hx-target="#preview-disponibilidad-turno"
+                                hx-swap="innerHTML"
+                                hx-include="#form-nuevo-turno"
+                                class="input-uniforme min-h-[44px] w-full rounded-lg border px-3 py-2 text-[15px]">
+                            <option value="1" th:selected="*{bloquesConsecutivos == 1}">1 turno</option>
+                            <option value="2" th:selected="*{bloquesConsecutivos == 2}">2 seguidos</option>
+                            <option value="3" th:selected="*{bloquesConsecutivos == 3}">3 seguidos</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Iluminación nocturna (solo si la cancha cuenta con iluminación) -->
+                <div th:if="${canchaActual != null and canchaActual.iluminacion}"
+                     class="estado-borde-aviso rounded-lg border border-niebla/15 bg-pizarra p-3.5">
+                    <label for="turno-con-iluminacion" class="flex min-h-[44px] cursor-pointer items-center justify-between gap-3">
+                        <div>
+                            <span class="flex items-center gap-2 text-[15px] font-semibold text-white">
+                                <i data-lucide="sun" class="h-4 w-4 text-estadoAviso"></i>
+                                <span>Usar iluminación nocturna</span>
+                            </span>
+                            <span class="mt-0.5 block text-[13px] text-niebla/85"
+                                  th:text="${canchaActual.costoIluminacion != null and canchaActual.costoIluminacion.compareTo(T(java.math.BigDecimal).ZERO) > 0}
+                                      ? ('Suma +$' + ${#numbers.formatDecimal(canchaActual.costoIluminacion, 1, 'POINT', 2, 'COMMA')} + ' por bloque al total del turno.')
+                                      : 'Registra el uso de iluminación sin cargo adicional.'">
+                                Suma +$2.000,00 por bloque al total del turno.
+                            </span>
+                        </div>
+                        <input id="turno-con-iluminacion"
+                               th:field="*{conIluminacion}"
+                               type="checkbox"
+                               th:hx-get="@{/turnos/preview-disponibilidad}"
+                               hx-trigger="change"
+                               hx-target="#preview-disponibilidad-turno"
+                               hx-swap="innerHTML"
+                               hx-include="#form-nuevo-turno"
+                               class="h-5 w-5 rounded accent-coral">
+                    </label>
+                </div>
+
+                <!-- Frecuencia: Convencional vs Semanal -->
+                <div class="rounded-lg border border-niebla/15 bg-pizarra p-3.5 space-y-3">
+                    <label for="turno-es-semanal" class="flex min-h-[44px] cursor-pointer items-center justify-between gap-3">
+                        <div>
+                            <span class="block text-[15px] font-semibold text-white">Turno semanal (turno fijo)</span>
+                            <span class="block text-[13px] text-niebla/85">Reserva automáticamente el mismo día y horario por varias semanas.</span>
+                        </div>
+                        <input id="turno-es-semanal"
+                               th:field="*{esSemanal}"
+                               type="checkbox"
+                               th:hx-get="@{/turnos/preview-disponibilidad}"
+                               hx-trigger="change"
+                               hx-target="#preview-disponibilidad-turno"
+                               hx-swap="innerHTML"
+                               hx-include="#form-nuevo-turno"
+                               class="h-5 w-5 rounded accent-coral">
+                    </label>
+
+                    <div id="panel-cantidad-semanas" class="hidden border-t border-niebla/10 pt-3">
+                        <label for="turno-semanas" class="mb-1 block text-sm font-semibold text-niebla">
+                            Cantidad de semanas consecutivas (2 a 24)
+                        </label>
+                        <input id="turno-semanas"
+                               name="cantidadSemanas"
+                               type="number"
+                               min="2"
+                               max="24"
+                               th:value="*{cantidadSemanas != null ? cantidadSemanas : 4}"
+                               th:hx-get="@{/turnos/preview-disponibilidad}"
+                               hx-trigger="change, keyup changed delay:300ms"
+                               hx-target="#preview-disponibilidad-turno"
+                               hx-swap="innerHTML"
+                               hx-include="#form-nuevo-turno"
+                               class="input-uniforme min-h-[44px] w-full rounded-lg border px-3 py-2 text-[15px]">
+                        <p class="mt-1 text-[13px] text-niebla/85">
+                            Al llegar a la última fecha de la serie, la agenda te avisará para extenderla más semanas.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Preview de precio, fin estimado y disponibilidad -->
+                <div id="preview-disponibilidad-turno">
+                    <div th:replace="~{turno/fragments/preview-disponibilidad :: previewDisponibilidad}"></div>
+                </div>
+            </div>
+
+            <!-- 2. Cliente (búsqueda sin duplicados + alta automática) -->
+            <div class="space-y-3 border-t border-niebla/15 pt-4">
+                <h3 class="text-[13px] font-semibold uppercase tracking-wider text-niebla/90">2. Cliente</h3>
+
+                <input type="hidden" id="turno-cliente-id" name="clienteId" th:value="*{clienteId}">
+
+                <!-- Buscador HTMX GET -->
+                <div>
+                    <label for="buscador-cliente-turno" class="mb-1.5 block text-sm font-semibold text-niebla">
+                        Buscar cliente existente (teléfono, nombre o DNI)
+                    </label>
+                    <div class="relative">
+                        <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-niebla/75"></i>
+                        <input id="buscador-cliente-turno"
+                               name="q"
+                               type="search"
+                               autocomplete="off"
+                               placeholder="Escribí al menos 2 caracteres..."
+                               th:hx-get="@{/clientes/autocompletar}"
+                               hx-trigger="keyup changed delay:250ms"
+                               hx-target="#cliente-resultados-busqueda"
+                               hx-swap="innerHTML"
+                               class="input-uniforme min-h-[44px] w-full rounded-lg border py-2 pr-3 pl-9 text-[15px]">
+                    </div>
+                    <div id="cliente-resultados-busqueda"></div>
+                </div>
+
+                <!-- Tarjeta cuando se eligió un cliente existente -->
+                <div id="cliente-seleccionado-resumen"
+                     class="estado-borde-ok hidden flex items-center justify-between gap-3 rounded-lg border border-estadoOk/40 bg-pizarra p-3 text-sm">
+                    <div>
+                        <p class="font-semibold text-estadoOk">• Cliente existente vinculado</p>
+                        <p id="cliente-seleccionado-texto" class="mt-0.5 text-base font-bold text-white"></p>
+                    </div>
+                    <button type="button"
+                            onclick="limpiarClienteSeleccionado()"
+                            class="inline-flex min-h-[44px] items-center rounded-lg border border-niebla/25 bg-acero px-3.5 py-1.5 text-sm font-semibold text-niebla hover:text-white">
+                        Cambiar
+                    </button>
+                </div>
+
+                <!-- Campos para registro automático de cliente nuevo -->
+                <div id="campos-cliente-nuevo" class="space-y-3">
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                        <div>
+                            <label for="turno-cliente-nombre" class="mb-1 block text-sm font-semibold text-niebla">Nombre *</label>
+                            <input id="turno-cliente-nombre"
+                                   name="clienteNombre"
+                                   type="text"
+                                   maxlength="80"
+                                   placeholder="Ej. Lucas"
+                                   class="input-uniforme min-h-[44px] w-full rounded-lg border px-3 py-2 text-[15px]">
+                        </div>
+                        <div>
+                            <label for="turno-cliente-apellido" class="mb-1 block text-sm font-semibold text-niebla">Apellido *</label>
+                            <input id="turno-cliente-apellido"
+                                   name="clienteApellido"
+                                   type="text"
+                                   maxlength="80"
+                                   placeholder="Ej. Gómez"
+                                   class="input-uniforme min-h-[44px] w-full rounded-lg border px-3 py-2 text-[15px]">
+                        </div>
+                        <div>
+                            <label for="turno-cliente-telefono" class="mb-1 block text-sm font-semibold text-niebla">Teléfono *</label>
+                            <input id="turno-cliente-telefono"
+                                   name="clienteTelefono"
+                                   type="tel"
+                                   maxlength="30"
+                                   placeholder="Ej. 11 5555-1234"
+                                   th:hx-get="@{/clientes/verificar-telefono}"
+                                   hx-trigger="keyup changed delay:350ms, change"
+                                   hx-target="#alerta-telefono-cliente"
+                                   hx-swap="innerHTML"
+                                   hx-include="#turno-cliente-id,#turno-cliente-telefono"
+                                   class="input-uniforme min-h-[44px] w-full rounded-lg border px-3 py-2 text-[15px]">
+                        </div>
+                    </div>
+                    <div id="alerta-telefono-cliente"></div>
+
+                    <details class="rounded-lg border border-niebla/15 bg-pizarra/60 p-3">
+                        <summary class="cursor-pointer text-sm font-semibold text-niebla hover:text-white">
+                            Datos opcionales (DNI y correo electrónico)
+                        </summary>
+                        <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <div>
+                                <label for="turno-cliente-dni" class="mb-1 block text-sm font-semibold text-niebla">DNI</label>
+                                <input id="turno-cliente-dni"
+                                       name="clienteDni"
+                                       type="text"
+                                       maxlength="20"
+                                       placeholder="Opcional"
+                                       class="input-uniforme min-h-[44px] w-full rounded-lg border px-3 py-2 text-[15px]">
+                            </div>
+                            <div>
+                                <label for="turno-cliente-email" class="mb-1 block text-sm font-semibold text-niebla">Correo</label>
+                                <input id="turno-cliente-email"
+                                       name="clienteEmail"
+                                       type="email"
+                                       maxlength="120"
+                                       placeholder="Opcional"
+                                       class="input-uniforme min-h-[44px] w-full rounded-lg border px-3 py-2 text-[15px]">
+                            </div>
+                        </div>
+                    </details>
+                </div>
+            </div>
+
+            <!-- 3. Seña o pago total inicial -->
+            <div class="space-y-3 border-t border-niebla/15 pt-4">
+                <h3 class="text-[13px] font-semibold uppercase tracking-wider text-niebla/90">3. Seña o Pago Inicial</h3>
+
+                <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                    <label class="flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg border border-niebla/20 bg-pizarra px-3 py-2 text-[13px] font-medium text-white">
+                        <input type="radio" name="modalidadPago" value="SIN_PAGO" checked class="accent-coral">
+                        <span>Sin pago ahora</span>
+                    </label>
+                    <label class="flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg border border-niebla/20 bg-pizarra px-3 py-2 text-[13px] font-medium text-white">
+                        <input type="radio" name="modalidadPago" value="SENA_SUGERIDA" class="accent-coral">
+                        <span>Seña sugerida</span>
+                    </label>
+                    <label class="flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg border border-niebla/20 bg-pizarra px-3 py-2 text-[13px] font-medium text-white">
+                        <input type="radio" name="modalidadPago" value="TOTAL" class="accent-coral">
+                        <span>Pago total</span>
+                    </label>
+                    <label class="flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg border border-niebla/20 bg-pizarra px-3 py-2 text-[13px] font-medium text-white">
+                        <input type="radio" name="modalidadPago" value="MONTO_LIBRE" class="accent-coral">
+                        <span>Otro monto</span>
+                    </label>
+                </div>
+
+                <div id="panel-aviso-pago-semanal"
+                     class="estado-borde-aviso hidden rounded-lg border border-estadoAviso/35 bg-pizarra px-3.5 py-2.5 text-[13px] text-niebla">
+                    <span class="font-semibold text-estadoAviso">• Serie semanal:</span>
+                    el pago o seña inicial se registra únicamente sobre la <strong>1.ª fecha</strong>; las fechas posteriores quedan pendientes de cobro individual.
+                </div>
+
+                <div id="panel-pago-inicial-detalle" class="hidden space-y-3 rounded-lg border border-niebla/15 bg-pizarra p-3.5">
+                    <div id="panel-monto-libre" class="hidden">
+                        <label for="turno-monto-inicial" class="mb-1 block text-sm font-semibold text-niebla">Monto abonado ($)</label>
+                        <input id="turno-monto-inicial"
+                               name="montoInicial"
+                               type="number"
+                               step="0.01"
+                               min="0.01"
+                               placeholder="0.00"
+                               class="input-uniforme min-h-[44px] w-full rounded-lg border px-3 py-2 text-[15px]">
+                    </div>
+
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <div>
+                            <label for="turno-medio-pago" class="mb-1 block text-sm font-semibold text-niebla">Medio de pago *</label>
+                            <select id="turno-medio-pago"
+                                    name="medioPago"
+                                    class="input-uniforme min-h-[44px] w-full rounded-lg border px-3 py-2 text-[15px]">
+                                <option th:each="mp : ${mediosPago}"
+                                        th:value="${mp.name()}"
+                                        th:text="${mp.etiqueta}">Efectivo</option>
+                            </select>
+                        </div>
+
+                        <div id="panel-alias-inicial" class="hidden">
+                            <label for="turno-alias-pago" class="mb-1 block text-sm font-semibold text-niebla">Alias de destino</label>
+                            <select id="turno-alias-pago"
+                                    name="aliasPagoId"
+                                    class="input-uniforme min-h-[44px] w-full rounded-lg border px-3 py-2 text-[15px]">
+                                <option value="">Seleccioná alias</option>
+                                <option th:each="al : ${aliasActivos}"
+                                        th:value="${al.id}"
+                                        th:selected="${reservaForm.aliasPagoId != null and reservaForm.aliasPagoId == al.id}"
+                                        th:text="${al.alias} + (${al.esPrincipal} ? ' (Principal)' : '')">
+                                    alias.complejo
+                                </option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. Observaciones -->
+            <div>
+                <label for="turno-observaciones" class="mb-1 block text-sm font-semibold text-niebla">Observaciones (opcional)</label>
+                <textarea id="turno-observaciones"
+                          name="observaciones"
+                          rows="2"
+                          maxlength="500"
+                          placeholder="Notas de la reserva, pecheras, pelota, etc."
+                          class="input-uniforme w-full rounded-lg border px-3 py-2 text-[15px]"></textarea>
+            </div>
+
+            <!-- Validación preventiva en cliente (sin perder lo completado) -->
+            <div id="error-validacion-nuevo-turno"
+                 role="alert"
+                 class="estado-borde-error hidden rounded-lg border border-coral/40 bg-pizarra p-3 text-sm text-coral">
+            </div>
+
+            <!-- Botonera -->
+            <div class="flex flex-col-reverse gap-2.5 border-t border-niebla/15 pt-4 sm:flex-row sm:justify-end">
+                <button type="button"
+                        onclick="cerrarDrawerTurno()"
+                        class="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-niebla/25 bg-pizarra px-4 py-2 text-sm font-medium text-niebla hover:text-white">
+                    Cancelar
+                </button>
+                <button id="btn-confirmar-reserva-turno"
+                        type="submit"
+                        class="bg-cta-coral inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg px-5 py-2 text-sm font-semibold shadow-sm">
+                    <i data-lucide="calendar-check" class="h-4 w-4"></i>
+                    <span>Confirmar Turno</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+</body>
+</html>

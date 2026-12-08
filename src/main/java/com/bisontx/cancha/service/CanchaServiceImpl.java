@@ -18,9 +18,14 @@ import com.bisontx.cancha.repository.HorarioCanchaRepository;
 import com.bisontx.deporte.model.entity.Deporte;
 import com.bisontx.deporte.repository.DeporteRepository;
 import com.bisontx.exception.ReglaNegocioException;
+import com.bisontx.turno.model.entity.EstadoTurno;
+import com.bisontx.turno.model.entity.Turno;
+import com.bisontx.turno.repository.TurnoRepository;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -45,6 +50,7 @@ public class CanchaServiceImpl implements CanchaService {
 	private static final int MAX_PAGE_SIZE = 50;
 	private static final int DURACION_MINIMA_MINUTOS = 15;
 	private static final int DURACION_MAXIMA_MINUTOS = 360;
+	private static final int PASO_DURACION_MINUTOS = 15;
 	private static final LocalTime APERTURA_DEFAULT = LocalTime.of(9, 0);
 	private static final LocalTime CIERRE_DEFAULT = LocalTime.of(23, 0);
 	private static final DateTimeFormatter HORA_FORMATTER = DateTimeFormatter.ofPattern("HH:mm");
@@ -53,17 +59,20 @@ public class CanchaServiceImpl implements CanchaService {
 	private final CanchaDeporteRepository canchaDeporteRepository;
 	private final HorarioCanchaRepository horarioCanchaRepository;
 	private final DeporteRepository deporteRepository;
+	private final TurnoRepository turnoRepository;
 
 	public CanchaServiceImpl(
 		CanchaRepository canchaRepository,
 		CanchaDeporteRepository canchaDeporteRepository,
 		HorarioCanchaRepository horarioCanchaRepository,
-		DeporteRepository deporteRepository
+		DeporteRepository deporteRepository,
+		TurnoRepository turnoRepository
 	) {
 		this.canchaRepository = canchaRepository;
 		this.canchaDeporteRepository = canchaDeporteRepository;
 		this.horarioCanchaRepository = horarioCanchaRepository;
 		this.deporteRepository = deporteRepository;
+		this.turnoRepository = turnoRepository;
 	}
 
 	@Override
@@ -108,6 +117,7 @@ public class CanchaServiceImpl implements CanchaService {
 				cancha.getTipoSuperficie().getEtiqueta(),
 				cancha.isTechada(),
 				cancha.isIluminacion(),
+				cancha.getCostoIluminacion(),
 				cancha.getObservaciones(),
 				cancha.getImagenRuta(),
 				cancha.isActivo(),
@@ -132,6 +142,7 @@ public class CanchaServiceImpl implements CanchaService {
 	public CanchaForm obtenerFormularioNuevo() {
 		CanchaForm form = new CanchaForm();
 		form.setTipoSuperficie(TipoSuperficie.CESPED_SINTETICO);
+		form.setCostoIluminacion(BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
 		form.setModoHorario(ModoHorarioCancha.GENERAL);
 		form.setHoraAperturaGeneral(APERTURA_DEFAULT);
 		form.setHoraCierreGeneral(CIERRE_DEFAULT);
@@ -152,6 +163,7 @@ public class CanchaServiceImpl implements CanchaService {
 		form.setTipoSuperficie(cancha.getTipoSuperficie());
 		form.setTechada(cancha.isTechada());
 		form.setIluminacion(cancha.isIluminacion());
+		form.setCostoIluminacion(cancha.getCostoIluminacion());
 		form.setObservaciones(cancha.getObservaciones());
 		form.setImagenRuta(cancha.getImagenRuta());
 
@@ -178,6 +190,9 @@ public class CanchaServiceImpl implements CanchaService {
 		}
 		if (form.getHoraCierreGeneral() == null) {
 			form.setHoraCierreGeneral(CIERRE_DEFAULT);
+		}
+		if (form.getCostoIluminacion() == null) {
+			form.setCostoIluminacion(BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
 		}
 
 		Map<DayOfWeek, HorarioDiaFormItem> enviadosPorDia = new EnumMap<>(DayOfWeek.class);
@@ -275,29 +290,48 @@ public class CanchaServiceImpl implements CanchaService {
 
 		Map<DayOfWeek, HorarioNormalizado> horariosObjetivo = validarYConstruirHorarios(form, modoHorario);
 
+		BigDecimal costoIluminacionNormalizado = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+		if (form.isIluminacion()) {
+			BigDecimal costoIngresado = form.getCostoIluminacion();
+			if (costoIngresado != null && costoIngresado.compareTo(BigDecimal.ZERO) < 0) {
+				throw new ReglaNegocioException("El costo de iluminación nocturna no puede ser negativo.");
+			}
+			if (costoIngresado != null) {
+				costoIluminacionNormalizado = costoIngresado.setScale(2, RoundingMode.HALF_UP);
+			}
+		}
+
 		Cancha cancha;
+		List<Turno> turnosVigentes = List.of();
 		if (canchaId == null) {
 			cancha = new Cancha(
 				nombreNormalizado,
 				tipoSuperficie,
 				form.isTechada(),
 				form.isIluminacion(),
+				costoIluminacionNormalizado,
 				normalizarTextoOpcional(form.getObservaciones()),
 				normalizarTextoOpcional(form.getImagenRuta())
 			);
 		} else {
-			cancha = canchaRepository.findById(canchaId)
+			cancha = canchaRepository.findByIdForUpdate(canchaId)
 				.orElseThrow(() -> new ReglaNegocioException("La cancha que intentás editar no existe."));
+			turnosVigentes = turnoRepository.findVigentesOFuturosPorCancha(
+				cancha.getId(),
+				LocalDateTime.now(),
+				EstadoTurno.CANCELADO
+			);
 			cancha.setNombre(nombreNormalizado);
 			cancha.setTipoSuperficie(tipoSuperficie);
 			cancha.setTechada(form.isTechada());
 			cancha.setIluminacion(form.isIluminacion());
+			cancha.setCostoIluminacion(costoIluminacionNormalizado);
 			cancha.setObservaciones(normalizarTextoOpcional(form.getObservaciones()));
 			cancha.setImagenRuta(normalizarTextoOpcional(form.getImagenRuta()));
 		}
 
-		aplicarDeportes(cancha, form.getDeportes());
-		aplicarHorarios(cancha, horariosObjetivo);
+		aplicarDeportes(cancha, form.getDeportes(), turnosVigentes);
+		aplicarHorarios(cancha, horariosObjetivo, turnosVigentes);
 
 		Cancha guardada = canchaRepository.save(cancha);
 		return guardada.getId();
@@ -306,13 +340,30 @@ public class CanchaServiceImpl implements CanchaService {
 	@Override
 	@Transactional
 	public void cambiarEstado(Long id, boolean activo) {
-		Cancha cancha = canchaRepository.findById(id)
+		Cancha cancha = canchaRepository.findByIdForUpdate(id)
 			.orElseThrow(() -> new ReglaNegocioException("La cancha seleccionada no existe."));
+		if (!activo) {
+			List<Turno> vigentes = turnoRepository.findVigentesOFuturosPorCancha(
+				id,
+				LocalDateTime.now(),
+				EstadoTurno.CANCELADO
+			);
+			if (!vigentes.isEmpty()) {
+				throw new ReglaNegocioException(
+					"No podés desactivar \"" + cancha.getNombre() + "\" porque tiene " + vigentes.size()
+						+ " turno(s) vigente(s) o futuro(s). Cancelalos o reprogramalos antes."
+				);
+			}
+		}
 		cancha.setActivo(activo);
 		canchaRepository.save(cancha);
 	}
 
-	private void aplicarDeportes(Cancha cancha, List<CanchaDeporteFormItem> itemsEnviados) {
+	private void aplicarDeportes(
+		Cancha cancha,
+		List<CanchaDeporteFormItem> itemsEnviados,
+		List<Turno> turnosVigentes
+	) {
 		Map<Long, CanchaDeporte> existentesPorDeporteId = new HashMap<>();
 		for (CanchaDeporte cd : cancha.getDeportes()) {
 			existentesPorDeporteId.put(cd.getDeporte().getId(), cd);
@@ -348,6 +399,12 @@ public class CanchaServiceImpl implements CanchaService {
 					"La duración del turno para " + deporte.getNombre() + " debe estar entre 15 y 360 minutos."
 				);
 			}
+			if (duracion % PASO_DURACION_MINUTOS != 0) {
+				throw new ReglaNegocioException(
+					"La duración del turno para " + deporte.getNombre()
+						+ " debe ser múltiplo de " + PASO_DURACION_MINUTOS + " minutos (ej. 45, 60, 75, 90)."
+				);
+			}
 
 			BigDecimal precio = item.getPrecioTurno();
 			if (precio == null || precio.compareTo(BigDecimal.ZERO) < 0) {
@@ -368,7 +425,20 @@ public class CanchaServiceImpl implements CanchaService {
 
 		for (Map.Entry<Long, CanchaDeporte> entry : existentesPorDeporteId.entrySet()) {
 			if (!habilitadosPorDeporteId.containsKey(entry.getKey())) {
-				entry.getValue().setActivo(false);
+				CanchaDeporte existente = entry.getValue();
+				if (existente.isActivo() && !turnosVigentes.isEmpty()) {
+					long afectados = turnosVigentes.stream()
+						.filter(t -> t.getDeporte().getId().equals(entry.getKey()))
+						.count();
+					if (afectados > 0) {
+						throw new ReglaNegocioException(
+							"No podés deshabilitar \"" + existente.getDeporte().getNombre()
+								+ "\" porque tiene " + afectados
+								+ " turno(s) vigente(s) o futuro(s) en esta cancha."
+						);
+					}
+				}
+				existente.setActivo(false);
 			}
 		}
 	}
@@ -425,10 +495,66 @@ public class CanchaServiceImpl implements CanchaService {
 			throw new ReglaNegocioException("La cancha debe tener al menos un día abierto en la semana.");
 		}
 
+		validarCruceMedianocheEntreDias(resultado);
 		return resultado;
 	}
 
-	private void aplicarHorarios(Cancha cancha, Map<DayOfWeek, HorarioNormalizado> horariosObjetivo) {
+	private void validarCruceMedianocheEntreDias(Map<DayOfWeek, HorarioNormalizado> horarios) {
+		for (DayOfWeek dia : DayOfWeek.values()) {
+			HorarioNormalizado actual = horarios.get(dia);
+			if (actual == null || actual.cerrado() || actual.horaApertura() == null || actual.horaCierre() == null) {
+				continue;
+			}
+			boolean cruzaMedianoche = !actual.horaCierre().isAfter(actual.horaApertura());
+			if (!cruzaMedianoche) {
+				continue;
+			}
+			DayOfWeek diaSiguiente = dia.plus(1);
+			HorarioNormalizado siguiente = horarios.get(diaSiguiente);
+			if (siguiente == null || siguiente.cerrado() || siguiente.horaApertura() == null) {
+				continue;
+			}
+			if (siguiente.horaApertura().isBefore(actual.horaCierre())) {
+				throw new ReglaNegocioException(
+					"El cierre post-medianoche del " + etiquetaDia(dia) + " (" + actual.horaCierre().format(HORA_FORMATTER)
+						+ ") se superpone con la apertura del " + etiquetaDia(diaSiguiente) + " ("
+						+ siguiente.horaApertura().format(HORA_FORMATTER) + ")."
+				);
+			}
+		}
+	}
+
+	private void aplicarHorarios(
+		Cancha cancha,
+		Map<DayOfWeek, HorarioNormalizado> horariosObjetivo,
+		List<Turno> turnosVigentes
+	) {
+		for (Turno turno : turnosVigentes) {
+			LocalDate fechaOperativa = turno.getFechaOperativa();
+			HorarioNormalizado objetivo = horariosObjetivo.get(fechaOperativa.getDayOfWeek());
+			if (objetivo == null || objetivo.cerrado() || objetivo.horaApertura() == null || objetivo.horaCierre() == null) {
+				throw new ReglaNegocioException(
+					"No podés cerrar los " + etiquetaDia(fechaOperativa.getDayOfWeek())
+						+ " porque existe un turno vigente/futuro el "
+						+ fechaOperativa.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) + "."
+				);
+			}
+			boolean cruzaMedianoche = !objetivo.horaCierre().isAfter(objetivo.horaApertura());
+			LocalDateTime aperturaDt = fechaOperativa.atTime(objetivo.horaApertura());
+			LocalDateTime cierreDt = cruzaMedianoche
+				? fechaOperativa.plusDays(1).atTime(objetivo.horaCierre())
+				: fechaOperativa.atTime(objetivo.horaCierre());
+			if (turno.getInicio().isBefore(aperturaDt) || turno.getFin().isAfter(cierreDt)) {
+				throw new ReglaNegocioException(
+					"El nuevo horario del " + etiquetaDia(fechaOperativa.getDayOfWeek())
+						+ " deja afuera un turno existente el "
+						+ fechaOperativa.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+						+ " (" + turno.getInicio().toLocalTime().format(HORA_FORMATTER)
+						+ "–" + turno.getFin().toLocalTime().format(HORA_FORMATTER) + ")."
+				);
+			}
+		}
+
 		Map<DayOfWeek, HorarioCancha> existentesPorDia = new EnumMap<>(DayOfWeek.class);
 		for (HorarioCancha horario : cancha.getHorarios()) {
 			existentesPorDia.put(horario.getDiaSemana(), horario);

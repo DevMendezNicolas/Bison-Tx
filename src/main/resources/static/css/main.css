@@ -1,31 +1,93 @@
 :root {
-  --color-alabastro: #faf9fd;
-  --color-crema: #fcf2be;
-  --color-espresso: #602b1f;
-  --color-arcilla: #9d4438;
-  --color-oliva: #45541d;
-  --color-salvia: #878f3c;
+  color-scheme: dark;
+  --color-abismo: #082032;
+  --color-pizarra: #2C394B;
+  --color-acero: #334756;
+  --color-niebla: #D2D2D2;
+  --color-coral: #FF4C29;
+  --color-coral-hover: #E03E1E;
+  --color-blanco: #FFFFFF;
+  --color-estado-ok: #34D399;
+  --color-estado-aviso: #FBBF24;
 }
 
 body {
-  background-color: var(--color-alabastro);
-  color: var(--color-espresso);
+  background-color: var(--color-pizarra);
+  color: var(--color-niebla);
+}
+
+.bg-chrome-gradiente {
+  background: linear-gradient(135deg, #082032 0%, #2C394B 100%);
+}
+
+.bg-sidebar-gradiente {
+  background: linear-gradient(180deg, #082032 0%, #2C394B 100%);
+}
+
+.bg-cta-coral {
+  background: linear-gradient(135deg, #FF4C29 0%, #E03E1E 100%);
+  color: #FFFFFF;
+  transition: filter 180ms ease, transform 180ms ease;
+}
+
+.bg-cta-coral:hover {
+  filter: brightness(1.06);
+}
+
+.superficie-card {
+  background-color: var(--color-acero);
+  border: 1px solid rgba(210, 210, 210, 0.14);
+  box-shadow: 0 4px 14px rgba(8, 32, 50, 0.22);
+}
+
+.input-uniforme {
+  background-color: var(--color-pizarra);
+  color: var(--color-blanco);
+  border: 1px solid rgba(210, 210, 210, 0.22);
+}
+
+.input-uniforme::placeholder {
+  color: rgba(210, 210, 210, 0.55);
+}
+
+.input-uniforme:focus {
+  outline: none;
+  border-color: var(--color-coral);
+  box-shadow: 0 0 0 2px rgba(255, 76, 41, 0.28);
 }
 
 /* Estados mediante borde lateral izquierdo de 4px (sin badges/píldoras) */
 .estado-borde-ok {
-  border-left: 4px solid var(--color-oliva);
+  border-left: 4px solid var(--color-estado-ok);
 }
 
 .estado-borde-aviso {
-  border-left: 4px solid var(--color-salvia);
+  border-left: 4px solid var(--color-estado-aviso);
 }
 
 .estado-borde-error {
-  border-left: 4px solid var(--color-arcilla);
+  border-left: 4px solid var(--color-coral);
 }
 
-/* Transición suave para sidebar off-canvas y drawers */
+/* Transición suave para sidebar off-canvas, colapso desktop y drawers */
 .panel-deslizable {
-  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), width 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (min-width: 1024px) {
+  #sidebar-principal.sidebar-colapsado {
+    width: 76px;
+  }
+
+  #sidebar-principal.sidebar-colapsado .sidebar-label,
+  #sidebar-principal.sidebar-colapsado .sidebar-section-title,
+  #sidebar-principal.sidebar-colapsado .sidebar-footer-text {
+    display: none;
+  }
+
+  #sidebar-principal.sidebar-colapsado .sidebar-item {
+    justify-content: center;
+    padding-left: 0;
+    padding-right: 0;
+  }
 }

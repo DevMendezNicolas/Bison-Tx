@@ -162,13 +162,13 @@ Dentro de cada módulo funcional (`complejo`, `usuario`, `cliente`, `deporte`, `
 ### Stack Visual y Assets
 - **Plantillas:** Thymeleaf + `thymeleaf-layout-dialect` (`templates/layout/base.html` y fragmentos en `templates/fragments/`).
 - **Estilos e interacción:**
-  - **Tailwind CSS** vía Play CDN configurado en `base.html` con los tokens exactos de la paleta Bison-tx, complementado con `static/css/main.css` para utilidades de estado y transiciones (sin paso de compilación Node.js).
+  - **Tailwind CSS** vía Play CDN configurado mediante `static/js/tailwind-config.js` con los tokens exactos de la paleta Bison-tx, complementado con `static/css/main.css` para variables, gradientes y utilidades de estado, y `static/js/ui.js` para drawers, confirmaciones en línea y controles compartidos (sin paso de compilación Node.js).
   - **HTMX** (vía CDN unpkg/jsdelivr) exclusivamente para actualizaciones parciales `GET`.
   - **Motion o GSAP** y **Lucide Icons** (vía CDN unpkg/jsdelivr).
 
 ### Estructura de Navegación y Disposición
-1. **Navbar superior:** Barra fija con acciones críticas globales (botón de menú para abrir Sidebar en mobile/tablet, acceso a Inicio/Tablero, indicador de usuario, estado de caja y rol activo, botón de Cerrar Sesión).
-2. **Sidebar lateral:** Navegación principal entre módulos del sistema (Turnos, Clientes, Canchas, Deportes, Caja/Pagos, Cupones y Configuración/Usuarios según permisos del rol). Fijo en desktop (`lg+`) y *off-canvas* deslizable en mobile/tablet.
+1. **Navbar superior:** Barra fija con acciones críticas globales (botón de menú para abrir Sidebar en mobile/tablet, botón para colapsar/expandir Sidebar en desktop, acceso a Inicio/Tablero, indicador de usuario y rol activo, botón de Cerrar Sesión).
+2. **Sidebar lateral:** Navegación principal entre módulos del sistema (Inicio, Turnos, Canchas, Deportes, Config. del Complejo, Mi Perfil y módulos próximos según permisos del rol). Fijo y colapsable en desktop (`lg+`, `256px` expandido / `76px` compacto) y *off-canvas* deslizable en mobile/tablet.
 3. **Menús / paneles laterales deslizables (*slide-over drawers*):** Permitidos para acciones operativas rápidas sin abandonar el contexto actual (por ejemplo, crear o editar un turno desde la vista de agenda, buscar/crear cliente o registrar un cobro parcial).
 
 ### Diseño Responsive Obligatorio (Mobile, Tablet y Desktop)
@@ -180,25 +180,30 @@ Toda vista, fragmento HTMX y componente nuevo debe diseñarse con enfoque **Mobi
    - **Tablas operativas transformadas en tarjetas apiladas** con borde lateral izquierdo de `4px` según estado (reservando `overflow-x-auto` únicamente para grillas horarias/calendarios).
    - Áreas táctiles mínimas de `44px × 44px` (`min-h-[44px]`) en botones, inputs y enlaces interactivos.
 2. **Tablet (`768px – 1023px`, `md`):**
-   - Sidebar en modo *off-canvas* desde el Navbar superior; grids de `2` columnas y *drawers* con ancho máximo controlado (`max-w-md` / `max-w-lg`).
+   - Sidebar en modo *off-canvas* desde el Navbar superior; grids de `2` columnas y *drawers* con ancho máximo controlado (`max-w-lg` / `max-w-xl`).
    - Listados en tarjetas de `2` columnas o tablas compactas con `overflow-x-auto` según densidad de datos.
 3. **Desktop (`>= 1024px`, `lg+`):**
-   - Sidebar fijo lateral (`w-64`), Navbar superior fijo, área de trabajo fluida y *drawers* laterales de `420px–520px`.
+   - Sidebar fijo lateral (`w-64` expandido / `76px` colapsado), Navbar superior fijo, área de trabajo fluida al 100% del ancho útil (`w-full`, sin márgenes restrictivos) y *drawers* laterales amplios (`512px` en catálogos/alias y hasta `672px` en gestión de turnos).
    - Grids de `3` a `4` columnas y pantallas divididas (*split-screen*, como `/login`, ocultando el panel visual secundario en mobile/tablet).
+   - Escala tipográfica legible sobre tema oscuro: mínimo `13px` en metadatos/errores, `14px` (`text-sm`) en cuerpo, etiquetas y celdas operativas, y `15px` en inputs/selects.
 
-### Paleta de Colores Obligatoria (Uso Estricto)
-No utilizar colores fuera de esta paleta:
-- **`#faf9fd` (Alabastro):** Fondo general de pantallas (`body`) y texto sobre superficies oscuras.
-- **`#fcf2be` (Crema Cálido):** Superficie de tarjetas (*cards*), paneles laterales, contenedores de alertas en línea, filas seleccionadas y marcos de imágenes.
-- **`#602b1f` (Marrón Espresso):** Encabezados (`h1`–`h3`), tipografía principal, Navbar superior, Sidebar de navegación y pie de página.
-- **`#9d4438` (Rojo Arcilla):** Botones de acción primaria (CTA), enlaces activos y alertas de error / cancelación / saldo pendiente.
-- **`#45541d` (Oliva Profundo):** Subtítulos, estados positivos (*Pagado*, *Disponible*), totales monetarios y acciones secundarias.
-- **`#878f3c` (Verde Salvia):** Bordes activos, divisores sutiles, iconos SVG, barras de ocupación y estados *hover*.
+### Paleta de Colores Obligatoria (Uso Estricto — Dark Slate Uniforme)
+No utilizar colores fuera de esta paleta y sus gradientes definidos, manteniendo bajo contraste tonal entre el fondo general (`#2C394B`) y las superficies principales (`#334756`):
+- **`#082032` (Abismo):** Inicio del gradiente de Navbar superior, Sidebar lateral y *overlays* visuales, y *backdrop* de *drawers* / menú *off-canvas*.
+- **`#2C394B` (Pizarra):** Fondo general de pantallas (`body` / `<main>`), fin del gradiente de Navbar/Sidebar, fondo de *inputs* (`.input-uniforme`) y sub-paneles internos integrados.
+- **`#334756` (Acero):** Superficie uniforme de tarjetas (`.superficie-card`), barras de filtro, paginación, banners y paneles laterales deslizables (*drawers*), con borde sutil (`rgba(210, 210, 210, 0.14)`).
+- **`#D2D2D2` (Niebla):** Texto principal de lectura, etiquetas, divisores sutiles (`#D2D2D2` con baja opacidad) e iconos secundarios.
+- **`#FF4C29` (Coral):** Botones de acción primaria (CTA con gradiente `#FF4C29 → #E03E1E` y texto `#FFFFFF`), indicador de ítem activo en navegación, foco destacado, errores, estado inactivo/cerrado y alertas críticas.
+- **`#FFFFFF` (Blanco):** Títulos principales (`h1`–`h3`), valores numéricos de alto énfasis y contraste legible sobre acentos/superficies oscuras.
+- **Tonos semánticos discretos (exclusivos para bordes laterales de `4px` y puntos indicadores de estado):**
+  - **`#34D399` (Esmeralda discreto):** Estado positivo (`• Activo`, `• Abierto`, `• Pagado`, `• Principal`, confirmación positiva).
+  - **`#FBBF24` (Ámbar discreto):** Estado de aviso (`• Señado`, `• No asignado`, paneles informativos y advertencias).
+- **Gradientes obligatorios:** Navbar superior y Sidebar lateral utilizan gradiente `#082032 → #2C394B` (`.bg-chrome-gradiente` / `.bg-sidebar-gradiente`); los *overlays* visuales sobre imágenes utilizan gradientes desde `#082032` / `#2C394B` hacia `#FF4C29` con baja opacidad.
 
 ### Prohibiciones Absolutas de Interfaz (Cero Tolerancia)
 1. **PROHIBIDOS los Modales centrados y Popups:** No usar `<dialog>` centrados, modales clásicos de Bootstrap/Tailwind, SweetAlert ni `window.alert()` / `window.confirm()`. Resolver acciones mediante vistas dedicadas, paneles laterales deslizables (*drawers*) o contenedores expandibles en línea.
 2. **PROHIBIDOS los Toasts:** No usar notificaciones flotantes temporizadas. Todo mensaje de éxito, advertencia o error debe renderizarse en un banner estático integrado en la parte superior del área principal de trabajo mediante `RedirectAttributes`.
-3. **PROHIBIDOS los Badges:** No usar etiquetas o píldoras redondeadas (`badge`, `pill`, `chip`) para mostrar estados. Indicar estados mediante tipografía limpia con punto indicador (`• Señado`, `• Pagado`, `• Disponible`) y un borde lateral izquierdo de `4px` en la tarjeta o fila de tabla (`#45541d`, `#878f3c` o `#9d4438`).
+3. **PROHIBIDOS los Badges:** No usar etiquetas o píldoras redondeadas (`badge`, `pill`, `chip`) para mostrar estados. Indicar estados mediante tipografía limpia con punto indicador (`• Señado`, `• Pagado`, `• Disponible`) y un borde lateral izquierdo de `4px` en la tarjeta o fila de tabla (`#34D399`, `#FBBF24` o `#FF4C29`).
 4. **Minimalismo guiado por imágenes:** Evitar bloques extensos de texto. Emplear tarjetas visuales con imágenes representativas en `static/images/` (por disciplina y por cancha) para orientar la navegación de manera limpia e intuitiva.
 
 ---

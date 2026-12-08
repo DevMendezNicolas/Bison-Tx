@@ -2,10 +2,13 @@ package com.bisontx.config;
 
 import com.bisontx.complejo.model.entity.ConfiguracionComplejo;
 import com.bisontx.complejo.repository.ConfiguracionComplejoRepository;
+import com.bisontx.config.SeedProperties.SuperAdminSeed;
+import com.bisontx.config.SeedProperties.UsuarioOpcionalSeed;
 import com.bisontx.usuario.model.entity.RolUsuario;
 import com.bisontx.usuario.model.entity.Usuario;
 import com.bisontx.usuario.repository.UsuarioRepository;
 import java.math.BigDecimal;
+import org.jspecify.annotations.Nullable;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.core.annotation.Order;
@@ -37,21 +40,17 @@ public class SeedInicialConfig implements ApplicationRunner {
 	@Override
 	@Transactional
 	public void run(ApplicationArguments args) {
-		String emailNormalizado = seedProperties.email().trim().toLowerCase();
-		if (!usuarioRepository.existsByRol(RolUsuario.SUPER_ADMIN)
-			&& !usuarioRepository.existsByEmailIgnoreCase(emailNormalizado)) {
-			Usuario superAdmin = new Usuario(
-				seedProperties.nombre().trim(),
-				"",
-				emailNormalizado,
-				null,
-				null,
-				passwordEncoder.encode(seedProperties.password()),
-				RolUsuario.SUPER_ADMIN,
-				false
-			);
-			usuarioRepository.save(superAdmin);
-		}
+		SuperAdminSeed superAdmin = seedProperties.superAdmin();
+		sembrarUsuarioSiNoExiste(
+			superAdmin.email(),
+			superAdmin.password(),
+			superAdmin.nombre(),
+			RolUsuario.SUPER_ADMIN,
+			"Administrador Principal"
+		);
+
+		sembrarUsuarioOpcional(seedProperties.encargado(), RolUsuario.ENCARGADO, "Encargado General");
+		sembrarUsuarioOpcional(seedProperties.recepcionista(), RolUsuario.RECEPCIONISTA, "Recepcionista Principal");
 
 		if (configuracionComplejoRepository.count() == 0) {
 			ConfiguracionComplejo complejo = new ConfiguracionComplejo(
@@ -65,6 +64,47 @@ public class SeedInicialConfig implements ApplicationRunner {
 			);
 			configuracionComplejoRepository.save(complejo);
 		}
+	}
+
+	private void sembrarUsuarioOpcional(
+		@Nullable UsuarioOpcionalSeed seed,
+		RolUsuario rol,
+		String nombrePorDefecto
+	) {
+		if (seed == null || !seed.estaConfigurado()) {
+			return;
+		}
+		String email = seed.email();
+		String password = seed.password();
+		if (email == null || password == null) {
+			return;
+		}
+		sembrarUsuarioSiNoExiste(email, password, seed.nombre(), rol, nombrePorDefecto);
+	}
+
+	private void sembrarUsuarioSiNoExiste(
+		String email,
+		String password,
+		@Nullable String nombre,
+		RolUsuario rol,
+		String nombrePorDefecto
+	) {
+		String emailNormalizado = email.trim().toLowerCase();
+		if (usuarioRepository.existsByRol(rol) || usuarioRepository.existsByEmailIgnoreCase(emailNormalizado)) {
+			return;
+		}
+		String nombreFinal = (nombre != null && !nombre.isBlank()) ? nombre.trim() : nombrePorDefecto;
+		Usuario usuario = new Usuario(
+			nombreFinal,
+			"",
+			emailNormalizado,
+			null,
+			null,
+			passwordEncoder.encode(password),
+			rol,
+			false
+		);
+		usuarioRepository.save(usuario);
 	}
 
 }

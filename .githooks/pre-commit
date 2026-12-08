@@ -49,7 +49,7 @@ for FILE in $STAGED_FILES; do
     exit 1
   fi
 
-  if printf '%s\n' "$ADDED_LINES" | grep -Eq '(^|[^${])(JWT_SECRET|MYSQL_PASSWORD|MYSQL_ROOT_PASSWORD|SEED_ADMIN_PASSWORD|spring\.datasource\.password|app\.jwt\.secret|app\.seed\.super-admin\.password)[[:space:]]*[:=][[:space:]]*["'\'']?[^${[:space:]"'\'']'; then
+  if printf '%s\n' "$ADDED_LINES" | grep -Eq '(^|[^${])(JWT_SECRET|MYSQL_PASSWORD|MYSQL_ROOT_PASSWORD|SEED_ADMIN_PASSWORD|SEED_ENCARGADO_PASSWORD|SEED_RECEPCIONISTA_PASSWORD|spring\.datasource\.password|app\.jwt\.secret|app\.seed\.(super-admin|encargado|recepcionista)\.password)[[:space:]]*[:=][[:space:]]*["'\'']?[^${[:space:]"'\'']'; then
     echo "[BLOQUEADO] Posible secreto literal hardcodeado en: $FILE"
     echo "Usa referencias \${VARIABLE} hacia .env en lugar de valores literales."
     exit 1

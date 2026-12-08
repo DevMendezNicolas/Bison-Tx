@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="es"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/base}">
+<head>
+    <title>Turnos</title>
+</head>
+<body>
+<section layout:fragment="contenido" class="space-y-5">
+    <!-- Contenedor completo de la agenda actualizable vía HTMX GET -->
+    <div id="contenedor-agenda-turnos">
+        <div th:replace="~{turno/fragments/agenda :: contenidoAgenda}"></div>
+    </div>
+
+    <!-- Backdrop y Drawer derecho para Agendar / Ver Detalle / Cobrar / Editar / Cancelar -->
+    <div id="drawer-turno-backdrop"
+         data-drawer-backdrop="drawer-turno"
+         class="fixed inset-0 z-40 hidden bg-abismo/75"></div>
+
+    <aside id="drawer-turno"
+           data-drawer-panel="true"
+           data-drawer-open="false"
+           data-drawer-clear-on-close="true"
+           data-drawer-backdrop-id="drawer-turno-backdrop"
+           inert
+           class="panel-deslizable fixed inset-y-0 right-0 z-50 w-full translate-x-full overflow-y-auto border-l border-niebla/15 bg-acero p-5 text-niebla shadow-2xl sm:max-w-xl sm:p-6 lg:max-w-2xl"
+           aria-label="Panel lateral de gestión de turno">
+        <div id="drawer-turno-contenido" data-drawer-content="true" class="min-h-full">
+            <div class="flex h-full items-center justify-center py-12 text-[15px] text-niebla/85">
+                Seleccioná una franja horaria o pulsá «Agendar Turno».
+            </div>
+        </div>
+    </aside>
+
+    <script>
+        function seleccionarClienteExistente(id, nombre, apellido, telefono, email, dni) {
+            const inputId = document.getElementById('turno-cliente-id');
+            const inputNombre = document.getElementById('turno-cliente-nombre');
+            const inputApellido = document.getElementById('turno-cliente-apellido');
+            const inputTelefono = document.getElementById('turno-cliente-telefono');
+            const inputEmail = document.getElementById('turno-cliente-email');
+            const inputDni = document.getElementById('turno-cliente-dni');
+            const resumen = document.getElementById('cliente-seleccionado-resumen');
+            const resumenTexto = document.getElementById('cliente-seleccionado-texto');
+            const camposNuevo = document.getElementById('campos-cliente-nuevo');
+            const resultados = document.getElementById('cliente-resultados-busqueda');
+            const alertaTel = document.getElementById('alerta-telefono-cliente');
+            const buscador = document.getElementById('buscador-cliente-turno');
+
+            if (inputId) inputId.value = id;
+            if (inputNombre) inputNombre.value = nombre || '';
+            if (inputApellido) inputApellido.value = apellido || '';
+            if (inputTelefono) inputTelefono.value = telefono || '';
+            if (inputEmail) inputEmail.value = email || '';
+            if (inputDni) inputDni.value = dni || '';
+
+            if (resumenTexto) {
+                resumenTexto.textContent = `${nombre} ${apellido} · ${telefono}`;
+            }
+            resumen?.classList.remove('hidden');
+            camposNuevo?.classList.add('hidden');
+            if (resultados) resultados.innerHTML = '';
+            if (alertaTel) alertaTel.innerHTML = '';
+            if (buscador) buscador.value = '';
+        }
+
+        function limpiarClienteSeleccionado() {
+            const inputId = document.getElementById('turno-cliente-id');
+            const inputNombre = document.getElementById('turno-cliente-nombre');
+            const inputApellido = document.getElementById('turno-cliente-apellido');
+            const inputTelefono = document.getElementById('turno-cliente-telefono');
+            const inputEmail = document.getElementById('turno-cliente-email');
+            const inputDni = document.getElementById('turno-cliente-dni');
+            const resumen = document.getElementById('cliente-seleccionado-resumen');
+            const camposNuevo = document.getElementById('campos-cliente-nuevo');
+            const resultados = document.getElementById('cliente-resultados-busqueda');
+            const alertaTel = document.getElementById('alerta-telefono-cliente');
+
+            if (inputId) inputId.value = '';
+            if (inputNombre) inputNombre.value = '';
+            if (inputApellido) inputApellido.value = '';
+            if (inputTelefono) inputTelefono.value = '';
+            if (inputEmail) inputEmail.value = '';
+            if (inputDni) inputDni.value = '';
+            if (resultados) resultados.innerHTML = '';
+            if (alertaTel) alertaTel.innerHTML = '';
+            resumen?.classList.add('hidden');
+            camposNuevo?.classList.remove('hidden');
+        }
+
+        function actualizarControlesReservaTurno() {
+            const chkSemanal = document.getElementById('turno-es-semanal');
+            const panelSemanas = document.getElementById('panel-cantidad-semanas');
+            const panelAvisoPagoSemanal = document.getElementById('panel-aviso-pago-semanal');
+            const esSemanal = Boolean(chkSemanal && chkSemanal.checked);
+            if (panelSemanas) {
+                panelSemanas.classList.toggle('hidden', !esSemanal);
+            }
+            if (panelAvisoPagoSemanal) {
+                panelAvisoPagoSemanal.classList.toggle('hidden', !esSemanal);
+            }
+
+            const modalidad = document.querySelector('input[name="modalidadPago"]:checked')?.value || 'SIN_PAGO';
+            const panelPagoDetalle = document.getElementById('panel-pago-inicial-detalle');
+            const panelMontoLibre = document.getElementById('panel-monto-libre');
+            const selectMedio = document.getElementById('turno-medio-pago');
+            const panelAlias = document.getElementById('panel-alias-inicial');
+
+            const hayPago = modalidad !== 'SIN_PAGO';
+            panelPagoDetalle?.classList.toggle('hidden', !hayPago);
+            panelMontoLibre?.classList.toggle('hidden', modalidad !== 'MONTO_LIBRE');
+
+            if (selectMedio && panelAlias) {
+                const mostrarAlias = hayPago && (selectMedio.value === 'TRANSFERENCIA' || selectMedio.value === 'QR');
+                panelAlias.classList.toggle('hidden', !mostrarAlias);
+            }
+        }
+
+        function actualizarAliasCobroSaldo() {
+            const selectMedio = document.getElementById('saldo-medio-pago');
+            const panelAlias = document.getElementById('saldo-panel-alias');
+            if (selectMedio && panelAlias) {
+                const mostrar = selectMedio.value === 'TRANSFERENCIA' || selectMedio.value === 'QR';
+                panelAlias.classList.toggle('hidden', !mostrar);
+            }
+        }
+
+        function actualizarControlesCancelacion() {
+            const accion = document.querySelector('input[name="accionPago"]:checked')?.value;
+            const panelReembolso = document.getElementById('panel-reembolso-cancelacion');
+            const selectMedio = document.getElementById('cancelar-medio-reembolso');
+            const panelAlias = document.getElementById('cancelar-panel-alias');
+
+            const esReembolso = accion === 'REEMBOLSAR';
+            panelReembolso?.classList.toggle('hidden', !esReembolso);
+            if (selectMedio && panelAlias) {
+                const mostrarAlias = esReembolso && (selectMedio.value === 'TRANSFERENCIA' || selectMedio.value === 'QR');
+                panelAlias.classList.toggle('hidden', !mostrarAlias);
+            }
+        }
+
+        function sincronizarBotonPreview(contenedorId, botonId) {
+            const contenedor = document.getElementById(contenedorId);
+            const previewEl = contenedor?.querySelector('#preview-disponibilidad-estado');
+            const btnGuardar = document.getElementById(botonId);
+            if (!previewEl || !btnGuardar) return;
+
+            const evaluado = previewEl.getAttribute('data-evaluado') === 'true';
+            const disponible = previewEl.getAttribute('data-disponible') === 'true';
+            const bloquear = evaluado && !disponible;
+            btnGuardar.disabled = bloquear;
+            btnGuardar.classList.toggle('opacity-50', bloquear);
+            btnGuardar.classList.toggle('cursor-not-allowed', bloquear);
+        }
+
+        function mostrarErrorPreventivo(idContenedor, mensaje) {
+            const el = document.getElementById(idContenedor);
+            if (!el) return;
+            el.textContent = '• ' + mensaje;
+            el.classList.remove('hidden');
+        }
+
+        function ocultarErrorPreventivo(idContenedor) {
+            const el = document.getElementById(idContenedor);
+            if (!el) return;
+            el.textContent = '';
+            el.classList.add('hidden');
+        }
+
+        document.addEventListener('change', (evt) => {
+            const target = evt.target;
+            if (!(target instanceof Element)) return;
+            if (target.closest('#form-nuevo-turno')) {
+                actualizarControlesReservaTurno();
+                ocultarErrorPreventivo('error-validacion-nuevo-turno');
+            }
+            if (target.closest('#form-editar-turno')) {
+                ocultarErrorPreventivo('error-validacion-editar-turno');
+            }
+            if (target.id === 'saldo-medio-pago') {
+                actualizarAliasCobroSaldo();
+            }
+            if (target.name === 'accionPago' || target.id === 'cancelar-medio-reembolso') {
+                actualizarControlesCancelacion();
+            }
+        });
+
+        document.addEventListener('submit', (evt) => {
+            const form = evt.target;
+            if (!(form instanceof HTMLFormElement)) return;
+
+            if (form.id === 'form-nuevo-turno') {
+                ocultarErrorPreventivo('error-validacion-nuevo-turno');
+                const hora = document.getElementById('turno-hora')?.value || '';
+                if (!hora) {
+                    evt.preventDefault();
+                    mostrarErrorPreventivo('error-validacion-nuevo-turno', 'Indicá la hora de inicio del turno.');
+                    return;
+                }
+                const minutos = Number(hora.split(':')[1] || 0);
+                if (minutos % 15 !== 0) {
+                    evt.preventDefault();
+                    mostrarErrorPreventivo('error-validacion-nuevo-turno', 'La hora de inicio debe ser múltiplo de 15 min (:00, :15, :30 o :45).');
+                    return;
+                }
+
+                const clienteId = document.getElementById('turno-cliente-id')?.value?.trim();
+                if (!clienteId) {
+                    const nom = document.getElementById('turno-cliente-nombre')?.value?.trim();
+                    const ape = document.getElementById('turno-cliente-apellido')?.value?.trim();
+                    const tel = document.getElementById('turno-cliente-telefono')?.value?.trim();
+                    if (!nom || !ape || !tel) {
+                        evt.preventDefault();
+                        mostrarErrorPreventivo('error-validacion-nuevo-turno', 'Seleccioná un cliente existente o completá Nombre, Apellido y Teléfono.');
+                        return;
+                    }
+                }
+
+                const modalidad = document.querySelector('input[name="modalidadPago"]:checked')?.value || 'SIN_PAGO';
+                if (modalidad !== 'SIN_PAGO') {
+                    const medio = document.getElementById('turno-medio-pago')?.value;
+                    const alias = document.getElementById('turno-alias-pago')?.value;
+                    if (medio === 'TRANSFERENCIA' && !alias) {
+                        evt.preventDefault();
+                        mostrarErrorPreventivo('error-validacion-nuevo-turno', 'Seleccioná un alias de destino para cobrar por transferencia.');
+                        return;
+                    }
+                    if (modalidad === 'MONTO_LIBRE') {
+                        const monto = Number(document.getElementById('turno-monto-inicial')?.value || 0);
+                        const previewEl = document.querySelector('#preview-disponibilidad-turno #preview-disponibilidad-estado');
+                        const maxInicial = Number(previewEl?.getAttribute('data-max-inicial') || 0);
+                        if (!(monto > 0)) {
+                            evt.preventDefault();
+                            mostrarErrorPreventivo('error-validacion-nuevo-turno', 'Ingresá un monto inicial mayor a $0,00.');
+                            return;
+                        }
+                        if (maxInicial > 0 && monto > maxInicial) {
+                            evt.preventDefault();
+                            mostrarErrorPreventivo('error-validacion-nuevo-turno', 'El monto inicial no puede superar el valor de la 1.ª fecha ($' + maxInicial.toFixed(2) + ').');
+                            return;
+                        }
+                    }
+                }
+            }
+
+            if (form.id === 'form-editar-turno') {
+                ocultarErrorPreventivo('error-validacion-editar-turno');
+                const hora = document.getElementById('edit-hora')?.value || '';
+                const minutos = Number(hora.split(':')[1] || 0);
+                if (!hora || minutos % 15 !== 0) {
+                    evt.preventDefault();
+                    mostrarErrorPreventivo('error-validacion-editar-turno', 'La nueva hora de inicio debe ser múltiplo de 15 min (:00, :15, :30 o :45).');
+                    return;
+                }
+                const selectDeporte = document.getElementById('edit-deporte');
+                const opcion = selectDeporte?.selectedOptions?.[0];
+                if (opcion && opcion.getAttribute('data-inactivo') === 'true') {
+                    evt.preventDefault();
+                    mostrarErrorPreventivo('error-validacion-editar-turno', 'La disciplina original ya no está vigente en esta cancha; elegí una disciplina activa.');
+                }
+            }
+        });
+
+        document.addEventListener('htmx:afterSwap', (evt) => {
+            const id = evt.detail?.target?.id;
+            if (id === 'drawer-turno-contenido') {
+                actualizarControlesReservaTurno();
+                actualizarAliasCobroSaldo();
+                actualizarControlesCancelacion();
+                sincronizarBotonPreview('preview-disponibilidad-turno', 'btn-confirmar-reserva-turno');
+                sincronizarBotonPreview('preview-disponibilidad-editar-turno', 'btn-guardar-edicion-turno');
+            }
+            if (id === 'preview-disponibilidad-turno') {
+                sincronizarBotonPreview('preview-disponibilidad-turno', 'btn-confirmar-reserva-turno');
+            }
+            if (id === 'preview-disponibilidad-editar-turno') {
+                sincronizarBotonPreview('preview-disponibilidad-editar-turno', 'btn-guardar-edicion-turno');
+            }
+        });
+
+        document.addEventListener('htmx:responseError', (evt) => {
+            const target = evt.detail?.target;
+            if (target?.id === 'drawer-turno-contenido') {
+                target.innerHTML = '<div class="estado-borde-error rounded-lg border border-coral/40 bg-pizarra p-4 text-sm text-white"><p class="font-semibold text-coral">• No se pudo cargar el panel</p><p class="mt-1 text-niebla">Ocurrió un error al consultar la información. Recargá la agenda e intentá nuevamente.</p></div>';
+                abrirDrawerTurno();
+            }
+        });
+    </script>
+</section>
+</body>
+</html>

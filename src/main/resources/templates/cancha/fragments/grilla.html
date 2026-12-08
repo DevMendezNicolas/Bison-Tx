@@ -6,12 +6,12 @@
 <div th:fragment="grillaCanchas" class="space-y-5">
     <!-- Resumen de resultados -->
     <div class="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-        <p class="text-sm font-medium text-[#45541d]"
+        <p class="text-sm font-medium text-niebla"
            th:text="${paginaCanchas.totalElements == 0} ? 'Sin canchas para los filtros aplicados' : (${paginaCanchas.totalElements == 1} ? '1 cancha registrada' : ${paginaCanchas.totalElements} + ' canchas encontradas')">
             0 canchas encontradas
         </p>
         <p th:if="${paginaCanchas.totalPages > 1}"
-           class="text-xs text-[#602b1f]/80"
+           class="text-[13px] text-niebla/85"
            th:text="'Página ' + (${paginaCanchas.number} + 1) + ' de ' + ${paginaCanchas.totalPages}">
             Página 1 de 1
         </p>
@@ -19,24 +19,29 @@
 
     <!-- Estado vacío -->
     <div th:if="${paginaCanchas.empty}"
-         class="estado-borde-aviso rounded-xl border border-[#878f3c]/30 bg-[#fcf2be] p-6 text-center shadow-sm sm:p-8">
-        <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-lg bg-[#faf9fd] text-[#878f3c]">
+         class="superficie-card estado-borde-aviso rounded-xl p-6 text-center sm:p-8">
+        <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-lg border border-niebla/15 bg-pizarra text-estadoAviso">
             <i data-lucide="map-pinned" class="h-6 w-6"></i>
         </div>
-        <h2 class="mt-3 text-lg font-bold text-[#602b1f]">No hay canchas para mostrar</h2>
-        <p class="mx-auto mt-1 max-w-md text-sm text-[#602b1f]/80">
+        <h2 class="mt-3 text-lg font-bold text-white">No hay canchas para mostrar</h2>
+        <p class="mx-auto mt-1 max-w-md text-sm text-niebla/90">
             Probá ajustar los filtros de búsqueda o registrá una nueva cancha para comenzar a operar.
         </p>
         <div class="mt-5 flex flex-wrap items-center justify-center gap-3">
             <a th:if="${!#strings.isEmpty(texto) or deporteId != null or soloActivas != null}"
                th:href="@{/canchas}"
-               class="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-[#878f3c] bg-[#faf9fd] px-4 py-2 text-sm font-semibold text-[#45541d] transition hover:bg-[#878f3c]/15">
+               th:hx-get="@{/canchas}"
+               hx-target="#contenedor-grilla-canchas"
+               hx-swap="innerHTML"
+               hx-push-url="true"
+               data-limpiar-filtros-canchas="true"
+               class="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-niebla/25 bg-pizarra px-4 py-2 text-sm font-semibold text-niebla transition hover:border-niebla/45 hover:text-white">
                 <i data-lucide="rotate-ccw" class="h-4 w-4"></i>
                 <span>Ver todas</span>
             </a>
             <a sec:authorize="hasRole('SUPER_ADMIN')"
                th:href="@{/canchas/nueva}"
-               class="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-[#9d4438] px-4 py-2 text-sm font-semibold text-[#faf9fd] transition hover:bg-[#9d4438]/90">
+               class="bg-cta-coral inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold shadow-sm transition">
                 <i data-lucide="plus" class="h-4 w-4"></i>
                 <span>+ Nueva Cancha</span>
             </a>
@@ -45,12 +50,12 @@
 
     <!-- Grilla responsive Mobile-First: 1 -> 2 -> 3 columnas -->
     <div th:if="${!paginaCanchas.empty}"
-         class="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+         class="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
         <article th:each="item : ${paginaCanchas.content}"
                  th:classappend="${item.activo} ? 'estado-borde-ok' : 'estado-borde-error opacity-90'"
-                 class="flex flex-col overflow-hidden rounded-xl border border-[#878f3c]/30 bg-[#fcf2be] shadow-sm transition hover:border-[#878f3c]">
+                 class="superficie-card flex flex-col overflow-hidden rounded-xl transition hover:border-niebla/30">
             <!-- Imagen representativa limpia -->
-            <div class="aspect-[16/9] w-full overflow-hidden border-b border-[#878f3c]/25 bg-[#602b1f]/10">
+            <div class="aspect-[16/9] w-full overflow-hidden border-b border-niebla/15 bg-abismo/40">
                 <img th:src="@{${#strings.isEmpty(item.imagenRuta) ? '/images/cancha-default.jpg' : item.imagenRuta}}"
                      th:alt="'Imagen de ' + ${item.nombre}"
                      loading="lazy"
@@ -61,63 +66,70 @@
             <div class="flex flex-1 flex-col p-4 sm:p-5">
                 <!-- Título y estado tipográfico (sin badges/píldoras) -->
                 <div class="flex items-start justify-between gap-3">
-                    <h2 class="text-lg font-bold leading-snug text-[#602b1f]" th:text="${item.nombre}">
+                    <h2 class="text-lg font-bold leading-snug text-white" th:text="${item.nombre}">
                         Cancha Principal
                     </h2>
-                    <span class="shrink-0 pt-0.5 text-xs font-semibold"
-                          th:classappend="${item.activo} ? 'text-[#45541d]' : 'text-[#9d4438]'"
+                    <span class="shrink-0 pt-0.5 text-[13px] font-semibold"
+                          th:classappend="${item.activo} ? 'text-estadoOk' : 'text-coral'"
                           th:text="${item.activo} ? '• Activa' : '• Inactiva'">
                         • Activa
                     </span>
                 </div>
 
                 <!-- Indicadores limpios de superficie, techo e iluminación -->
-                <div class="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#602b1f]/85">
+                <div class="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] text-niebla/90">
                     <span class="inline-flex items-center gap-1.5">
-                        <i data-lucide="layers" class="h-3.5 w-3.5 text-[#878f3c]"></i>
+                        <i data-lucide="layers" class="h-3.5 w-3.5 text-niebla/70"></i>
                         <span th:text="${item.tipoSuperficieEtiqueta}">Césped sintético</span>
                     </span>
                     <span class="inline-flex items-center gap-1.5">
-                        <i data-lucide="home" class="h-3.5 w-3.5 text-[#878f3c]"></i>
+                        <i data-lucide="home" class="h-3.5 w-3.5 text-niebla/70"></i>
                         <span th:text="${item.techada} ? 'Techada' : 'Descubierta'">Techada</span>
                     </span>
                     <span class="inline-flex items-center gap-1.5">
-                        <i data-lucide="sun" class="h-3.5 w-3.5 text-[#878f3c]"></i>
-                        <span th:text="${item.iluminacion} ? 'Con iluminación' : 'Sin iluminación'">Con iluminación</span>
+                        <i data-lucide="sun" class="h-3.5 w-3.5 text-niebla/70"></i>
+                        <span th:if="${!item.iluminacion}">Sin iluminación</span>
+                        <span th:if="${item.iluminacion and (item.costoIluminacion == null or item.costoIluminacion.compareTo(T(java.math.BigDecimal).ZERO) == 0)}">
+                            Con iluminación
+                        </span>
+                        <span th:if="${item.iluminacion and item.costoIluminacion != null and item.costoIluminacion.compareTo(T(java.math.BigDecimal).ZERO) > 0}"
+                              th:text="'Con iluminación (+$' + ${#numbers.formatDecimal(item.costoIluminacion, 1, 'POINT', 2, 'COMMA')} + '/bloque)'">
+                            Con iluminación (+$2.000,00/bloque)
+                        </span>
                     </span>
                 </div>
 
                 <!-- Resumen de horarios -->
-                <div class="mt-3 flex items-start gap-2 rounded-lg border border-[#878f3c]/25 bg-[#faf9fd] px-3 py-2 text-xs text-[#602b1f]">
-                    <i data-lucide="clock" class="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#45541d]"></i>
+                <div class="mt-3 flex items-start gap-2 rounded-lg border border-niebla/15 bg-pizarra px-3 py-2 text-[13px] text-niebla">
+                    <i data-lucide="clock" class="mt-0.5 h-3.5 w-3.5 shrink-0 text-estadoOk"></i>
                     <span class="leading-relaxed" th:text="${item.resumenHorario}">Todos los días · 09:00 a 23:00</span>
                 </div>
 
                 <!-- Deportes habilitados y tarifas por turno -->
                 <div class="mt-4">
-                    <p class="mb-2 text-xs font-semibold uppercase tracking-wide text-[#45541d]">
+                    <p class="mb-2 text-[13px] font-semibold uppercase tracking-wide text-niebla/85">
                         Deportes y tarifas
                     </p>
 
                     <div th:if="${#lists.isEmpty(item.deportes)}"
-                         class="rounded-lg border border-[#878f3c]/25 bg-[#faf9fd] px-3 py-2 text-xs text-[#9d4438]">
+                         class="rounded-lg border border-niebla/15 bg-pizarra px-3 py-2 text-[13px] text-coral">
                         Sin deportes activos asignados.
                     </div>
 
                     <ul th:if="${!#lists.isEmpty(item.deportes)}"
-                        class="divide-y divide-[#878f3c]/20 rounded-lg border border-[#878f3c]/25 bg-[#faf9fd]">
+                        class="divide-y divide-niebla/10 rounded-lg border border-niebla/15 bg-pizarra">
                         <li th:each="dep : ${item.deportes}"
                             class="flex items-center justify-between gap-2 px-3 py-2">
                             <div class="min-w-0">
-                                <p class="truncate text-sm font-semibold text-[#602b1f]" th:text="${dep.deporteNombre}">
+                                <p class="truncate text-sm font-semibold text-white" th:text="${dep.deporteNombre}">
                                     Fútbol 5
                                 </p>
-                                <p class="text-xs text-[#602b1f]/75"
+                                <p class="text-[13px] text-niebla/85"
                                    th:text="'Turno de ' + ${dep.duracionTurnoMinutos} + ' min'">
                                     Turno de 60 min
                                 </p>
                             </div>
-                            <span class="shrink-0 text-sm font-bold text-[#45541d]"
+                            <span class="shrink-0 text-sm font-bold text-estadoOk"
                                   th:text="${dep.precioTurno != null} ? ('$' + ${#numbers.formatDecimal(dep.precioTurno, 1, 'POINT', 2, 'COMMA')}) : '$0,00'">
                                 $25.000,00
                             </span>
@@ -127,7 +139,7 @@
 
                 <!-- Observaciones opcionales -->
                 <p th:if="${!#strings.isEmpty(item.observaciones)}"
-                   class="mt-3 text-xs leading-relaxed text-[#602b1f]/80"
+                   class="mt-3 text-[13px] leading-relaxed text-niebla/90"
                    th:text="${item.observaciones}">
                     Observaciones de la cancha.
                 </p>
@@ -135,17 +147,17 @@
                 <!-- Acciones de administración (solo SUPER_ADMIN) -->
                 <div sec:authorize="hasRole('SUPER_ADMIN')"
                      class="mt-auto pt-4">
-                    <div class="flex flex-wrap items-center gap-2 border-t border-[#878f3c]/30 pt-3">
+                    <div class="flex flex-wrap items-center gap-2 border-t border-niebla/15 pt-3">
                         <a th:href="@{/canchas/{id}/editar(id=${item.id})}"
-                           class="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#878f3c] bg-[#faf9fd] px-3.5 py-2 text-xs font-semibold text-[#45541d] transition hover:bg-[#878f3c]/15">
+                           class="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg border border-niebla/25 bg-pizarra px-3.5 py-2 text-sm font-semibold text-niebla transition hover:border-niebla/45 hover:text-white">
                             <i data-lucide="pencil" class="h-3.5 w-3.5"></i>
                             <span>Editar</span>
                         </a>
 
                         <button type="button"
-                                th:attr="onclick='toggleConfirmacionEstadoCancha(' + ${item.id} + ')'"
-                                th:classappend="${item.activo} ? 'border-[#9d4438] text-[#9d4438] hover:bg-[#9d4438]/10' : 'border-[#45541d] text-[#45541d] hover:bg-[#45541d]/10'"
-                                class="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg border bg-[#faf9fd] px-3.5 py-2 text-xs font-semibold transition">
+                                th:attr="data-confirm-toggle='confirmar-estado-cancha-' + ${item.id}"
+                                th:classappend="${item.activo} ? 'border-coral/50 text-coral hover:bg-coral/15' : 'border-estadoOk/50 text-estadoOk hover:bg-estadoOk/15'"
+                                class="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg border bg-pizarra px-3.5 py-2 text-sm font-semibold transition">
                             <i th:attr="data-lucide=${item.activo} ? 'power-off' : 'rotate-ccw'" class="h-3.5 w-3.5"></i>
                             <span th:text="${item.activo} ? 'Desactivar' : 'Reactivar'">Desactivar</span>
                         </button>
@@ -153,10 +165,10 @@
 
                     <!-- Confirmación expandible INLINE -->
                     <div th:id="'confirmar-estado-cancha-' + ${item.id}"
-                         data-panel-confirmacion-cancha="true"
+                         data-confirm-panel="true"
                          th:classappend="${item.activo} ? 'estado-borde-error' : 'estado-borde-ok'"
-                         class="mt-3 hidden rounded-lg border border-[#878f3c]/40 bg-[#faf9fd] p-3">
-                        <p class="text-xs font-medium leading-relaxed text-[#602b1f]"
+                         class="mt-3 hidden rounded-lg border border-niebla/15 bg-pizarra p-3">
+                        <p class="text-sm font-medium leading-relaxed text-niebla"
                            th:text="${item.activo} ? '¿Confirmás desactivar ' + ${item.nombre} + '? Se conservará todo su historial.' : '¿Confirmás reactivar ' + ${item.nombre} + ' para volver a operar?'">
                             ¿Confirmás el cambio de estado?
                         </p>
@@ -165,14 +177,14 @@
                               class="mt-2.5 flex flex-wrap items-center gap-2">
                             <input type="hidden" name="activo" th:value="${!item.activo}">
                             <button type="submit"
-                                    th:classappend="${item.activo} ? 'bg-[#9d4438] hover:bg-[#9d4438]/90' : 'bg-[#45541d] hover:bg-[#45541d]/90'"
-                                    class="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold text-[#faf9fd] transition">
+                                    th:classappend="${item.activo} ? 'bg-cta-coral' : 'bg-estadoOk text-abismo hover:bg-estadoOk/90'"
+                                    class="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-semibold transition">
                                 <i data-lucide="check" class="h-3.5 w-3.5"></i>
                                 <span>Confirmar</span>
                             </button>
                             <button type="button"
-                                    th:attr="onclick='cerrarConfirmacionEstadoCancha(' + ${item.id} + ')'"
-                                    class="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-lg border border-[#878f3c] bg-[#fcf2be] px-3.5 py-2 text-xs font-semibold text-[#602b1f] transition hover:bg-[#878f3c]/20">
+                                    th:attr="data-confirm-close='confirmar-estado-cancha-' + ${item.id}"
+                                    class="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-lg border border-niebla/25 bg-acero px-3.5 py-2 text-sm font-semibold text-niebla transition hover:border-niebla/45 hover:text-white">
                                 Cancelar
                             </button>
                         </form>
@@ -185,8 +197,8 @@
     <!-- Paginación HTMX GET respetando filtros activos -->
     <nav th:if="${paginaCanchas.totalPages > 1}"
          aria-label="Paginación de canchas"
-         class="flex flex-col items-center justify-between gap-3 rounded-xl border border-[#878f3c]/30 bg-[#fcf2be] px-4 py-3 sm:flex-row">
-        <p class="text-xs font-medium text-[#602b1f]"
+         class="superficie-card flex flex-col items-center justify-between gap-3 rounded-xl px-4 py-3 sm:flex-row">
+        <p class="text-sm font-medium text-niebla"
            th:text="'Mostrando página ' + (${paginaCanchas.number} + 1) + ' de ' + ${paginaCanchas.totalPages} + ' (' + ${paginaCanchas.totalElements} + ' en total)'">
             Mostrando página 1 de 1
         </p>
@@ -198,14 +210,14 @@
                hx-target="#contenedor-grilla-canchas"
                hx-swap="innerHTML"
                hx-push-url="true"
-               class="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[#878f3c] bg-[#faf9fd] px-3.5 py-2 text-xs font-semibold text-[#602b1f] transition hover:bg-[#878f3c]/15">
+               class="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-niebla/20 bg-pizarra px-3.5 py-2 text-sm font-semibold text-niebla transition hover:border-niebla/45 hover:text-white">
                 <i data-lucide="chevron-left" class="h-4 w-4"></i>
                 <span>Anterior</span>
             </a>
 
             <span th:unless="${paginaCanchas.hasPrevious()}"
                   aria-disabled="true"
-                  class="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[#878f3c]/30 bg-[#faf9fd]/60 px-3.5 py-2 text-xs font-semibold text-[#602b1f]/40">
+                  class="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-niebla/10 bg-pizarra/50 px-3.5 py-2 text-sm font-semibold text-niebla/50">
                 <i data-lucide="chevron-left" class="h-4 w-4"></i>
                 <span>Anterior</span>
             </span>
@@ -217,8 +229,8 @@
                    hx-target="#contenedor-grilla-canchas"
                    hx-swap="innerHTML"
                    hx-push-url="true"
-                   th:classappend="${num == paginaCanchas.number} ? 'bg-[#9d4438] text-[#faf9fd] border-[#9d4438]' : 'bg-[#faf9fd] text-[#602b1f] border-[#878f3c] hover:bg-[#878f3c]/15'"
-                   class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border px-3 py-2 text-xs font-semibold transition"
+                   th:classappend="${num == paginaCanchas.number} ? 'bg-cta-coral border-coral text-white' : 'border-niebla/20 bg-pizarra text-niebla hover:border-niebla/45 hover:text-white'"
+                   class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border px-3 py-2 text-sm font-semibold transition"
                    th:text="${num + 1}">
                     1
                 </a>
@@ -230,14 +242,14 @@
                hx-target="#contenedor-grilla-canchas"
                hx-swap="innerHTML"
                hx-push-url="true"
-               class="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[#878f3c] bg-[#faf9fd] px-3.5 py-2 text-xs font-semibold text-[#602b1f] transition hover:bg-[#878f3c]/15">
+               class="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-niebla/20 bg-pizarra px-3.5 py-2 text-sm font-semibold text-niebla transition hover:border-niebla/45 hover:text-white">
                 <span>Siguiente</span>
                 <i data-lucide="chevron-right" class="h-4 w-4"></i>
             </a>
 
             <span th:unless="${paginaCanchas.hasNext()}"
                   aria-disabled="true"
-                  class="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[#878f3c]/30 bg-[#faf9fd]/60 px-3.5 py-2 text-xs font-semibold text-[#602b1f]/40">
+                  class="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-niebla/10 bg-pizarra/50 px-3.5 py-2 text-sm font-semibold text-niebla/50">
                 <span>Siguiente</span>
                 <i data-lucide="chevron-right" class="h-4 w-4"></i>
             </span>

@@ -14,6 +14,8 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import jakarta.persistence.Version;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
 import org.hibernate.annotations.JdbcTypeCode;
@@ -50,6 +52,9 @@ public class Cancha extends EntidadAuditable {
 	@Column(name = "iluminacion", nullable = false)
 	private boolean iluminacion = false;
 
+	@Column(name = "costo_iluminacion", nullable = false, precision = 10, scale = 2)
+	private BigDecimal costoIluminacion = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+
 	@Nullable
 	@Column(name = "observaciones", columnDefinition = "TEXT")
 	private String observaciones;
@@ -79,6 +84,7 @@ public class Cancha extends EntidadAuditable {
 		TipoSuperficie tipoSuperficie,
 		boolean techada,
 		boolean iluminacion,
+		BigDecimal costoIluminacion,
 		@Nullable String observaciones,
 		@Nullable String imagenRuta
 	) {
@@ -86,6 +92,7 @@ public class Cancha extends EntidadAuditable {
 		this.tipoSuperficie = tipoSuperficie;
 		this.techada = techada;
 		this.iluminacion = iluminacion;
+		this.costoIluminacion = normalizarCostoIluminacion(iluminacion, costoIluminacion);
 		this.observaciones = observaciones;
 		this.imagenRuta = imagenRuta;
 		this.activo = true;
@@ -125,6 +132,24 @@ public class Cancha extends EntidadAuditable {
 
 	public void setIluminacion(boolean iluminacion) {
 		this.iluminacion = iluminacion;
+		if (!iluminacion) {
+			this.costoIluminacion = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+		}
+	}
+
+	public BigDecimal getCostoIluminacion() {
+		return costoIluminacion;
+	}
+
+	public void setCostoIluminacion(@Nullable BigDecimal costoIluminacion) {
+		this.costoIluminacion = normalizarCostoIluminacion(this.iluminacion, costoIluminacion);
+	}
+
+	private static BigDecimal normalizarCostoIluminacion(boolean iluminacion, @Nullable BigDecimal costo) {
+		if (!iluminacion || costo == null || costo.compareTo(BigDecimal.ZERO) < 0) {
+			return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+		}
+		return costo.setScale(2, RoundingMode.HALF_UP);
 	}
 
 	@Nullable

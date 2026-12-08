@@ -2,51 +2,233 @@
 <html lang="es"
       xmlns:th="http://www.thymeleaf.org"
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
       layout:decorate="~{layout/base}">
 <head>
     <title>Inicio</title>
 </head>
 <body>
 <section layout:fragment="contenido" class="space-y-6">
-    <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-            <h1 class="text-2xl font-bold tracking-tight text-[#602b1f] sm:text-3xl">Panel Principal</h1>
-            <p class="mt-1 text-sm text-[#45541d]"
-               th:if="${usuarioActual != null}"
-               th:text="'Sesión iniciada como ' + ${usuarioActual.nombreCompleto} + ' (' + ${usuarioActual.rol.etiqueta} + ')'">
-                Sesión iniciada
-            </p>
+    <!-- Encabezado operativo -->
+    <div class="superficie-card estado-borde-ok rounded-xl p-5 sm:p-6">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+                <p class="text-[13px] font-semibold uppercase tracking-wider text-niebla/85"
+                   th:text="${nombreComplejo}">
+                    Complejo Deportivo
+                </p>
+                <h1 class="mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+                    Tablero Operativo
+                </h1>
+                <p class="mt-1 text-[15px] text-niebla"
+                   th:if="${usuarioActual != null}"
+                   th:text="'Hola, ' + ${usuarioActual.nombreCompleto} + ' · ' + ${usuarioActual.rol.etiqueta}">
+                    Sesión iniciada
+                </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5">
+                <a th:href="@{/turnos}"
+                   class="bg-cta-coral inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold shadow-sm">
+                    <i data-lucide="calendar-clock" class="h-4 w-4"></i>
+                    <span>Abrir Agenda de Turnos</span>
+                </a>
+                <a th:href="@{/canchas}"
+                   class="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-niebla/25 bg-pizarra px-4 py-2.5 text-sm font-medium text-white transition hover:border-coral">
+                    <i data-lucide="map-pinned" class="h-4 w-4 text-niebla"></i>
+                    <span>Ver Canchas</span>
+                </a>
+            </div>
         </div>
     </div>
 
-    <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-        <article class="estado-borde-ok rounded-xl border border-[#878f3c]/30 bg-[#fcf2be] p-5 shadow-sm">
-            <div class="flex items-center justify-between">
-                <h2 class="text-base font-semibold text-[#602b1f]">Autenticación Activa</h2>
-                <i data-lucide="shield-check" class="h-5 w-5 text-[#45541d]"></i>
-            </div>
-            <p class="mt-2 text-sm text-[#45541d]">• Sesión JWT HttpOnly verificada</p>
-            <p class="mt-1 text-xs text-[#602b1f]/80">Protección CSRF y validación de rol habilitadas.</p>
-        </article>
+    <!-- Métricas operativas reales -->
+    <section aria-label="Indicadores operativos del complejo" class="space-y-3">
+        <h2 class="text-sm font-semibold uppercase tracking-wider text-niebla/90">
+            Estado del Complejo
+        </h2>
 
-        <article class="estado-borde-aviso rounded-xl border border-[#878f3c]/30 bg-[#fcf2be] p-5 shadow-sm">
-            <div class="flex items-center justify-between">
-                <h2 class="text-base font-semibold text-[#602b1f]">Diseño Responsive</h2>
-                <i data-lucide="smartphone" class="h-5 w-5 text-[#878f3c]"></i>
-            </div>
-            <p class="mt-2 text-sm text-[#45541d]">• Mobile, Tablet y Desktop</p>
-            <p class="mt-1 text-xs text-[#602b1f]/80">Navegación adaptable con menú lateral off-canvas.</p>
-        </article>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <!-- Canchas activas -->
+            <article th:classappend="${cantidadCanchasActivas > 0} ? 'estado-borde-ok' : 'estado-borde-aviso'"
+                     class="superficie-card rounded-xl p-5">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-[15px] font-medium text-niebla">Canchas activas</h3>
+                    <i data-lucide="map-pinned" class="h-5 w-5 text-niebla/85"></i>
+                </div>
+                <p class="mt-3 text-3xl font-bold tracking-tight text-white"
+                   th:text="${cantidadCanchasActivas}">0</p>
+                <p class="mt-2 text-sm font-semibold"
+                   th:classappend="${cantidadCanchasActivas > 0} ? 'text-estadoOk' : 'text-estadoAviso'"
+                   th:text="${cantidadCanchasActivas > 0} ? '• Espacios habilitados' : '• Sin canchas activas'">
+                    • Espacios habilitados
+                </p>
+            </article>
 
-        <article class="estado-borde-aviso rounded-xl border border-[#878f3c]/30 bg-[#fcf2be] p-5 shadow-sm md:col-span-2 lg:col-span-1">
-            <div class="flex items-center justify-between">
-                <h2 class="text-base font-semibold text-[#602b1f]">Próximos Módulos</h2>
-                <i data-lucide="layers" class="h-5 w-5 text-[#878f3c]"></i>
+            <!-- Deportes activos -->
+            <article th:classappend="${cantidadDeportesActivos > 0} ? 'estado-borde-ok' : 'estado-borde-aviso'"
+                     class="superficie-card rounded-xl p-5">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-[15px] font-medium text-niebla">Deportes activos</h3>
+                    <i data-lucide="trophy" class="h-5 w-5 text-niebla/85"></i>
+                </div>
+                <p class="mt-3 text-3xl font-bold tracking-tight text-white"
+                   th:text="${cantidadDeportesActivos}">0</p>
+                <p class="mt-2 text-sm font-semibold"
+                   th:classappend="${cantidadDeportesActivos > 0} ? 'text-estadoOk' : 'text-estadoAviso'"
+                   th:text="${cantidadDeportesActivos > 0} ? '• Disciplinas disponibles' : '• Sin disciplinas activas'">
+                    • Disciplinas disponibles
+                </p>
+            </article>
+
+            <!-- Alias de cobro y seña -->
+            <article th:classappend="${cantidadAliasActivos > 0} ? 'estado-borde-ok' : 'estado-borde-aviso'"
+                     class="superficie-card rounded-xl p-5">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-[15px] font-medium text-niebla">Alias de cobro activos</h3>
+                    <i data-lucide="landmark" class="h-5 w-5 text-niebla/85"></i>
+                </div>
+                <p class="mt-3 text-3xl font-bold tracking-tight text-white"
+                   th:text="${cantidadAliasActivos}">0</p>
+                <p class="mt-2 text-[13px] text-niebla/90"
+                   th:text="'Seña sugerida: ' + ${#numbers.formatDecimal(porcentajeSenaSugerido, 1, 'POINT', 2, 'COMMA')} + '%'">
+                    Seña sugerida: 30,00%
+                </p>
+                <p class="mt-1 text-sm font-semibold"
+                   th:classappend="${cantidadAliasActivos > 0} ? 'text-estadoOk' : 'text-estadoAviso'"
+                   th:text="${cantidadAliasActivos > 0} ? '• Listos para transferencias' : '• Sin alias configurados'">
+                    • Listos para transferencias
+                </p>
+            </article>
+
+            <!-- Turnos agendados hoy -->
+            <article th:classappend="${cantidadTurnosHoy > 0} ? 'estado-borde-ok' : 'estado-borde-aviso'"
+                     class="superficie-card rounded-xl p-5">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-[15px] font-medium text-niebla">Turnos de hoy</h3>
+                    <i data-lucide="calendar-clock" class="h-5 w-5 text-niebla/85"></i>
+                </div>
+                <p class="mt-3 text-3xl font-bold tracking-tight text-white"
+                   th:text="${cantidadTurnosHoy}">0</p>
+                <p class="mt-2 text-sm font-semibold"
+                   th:classappend="${cantidadTurnosHoy > 0} ? 'text-estadoOk' : 'text-niebla/90'"
+                   th:text="${cantidadTurnosHoy > 0} ? '• Reservas activas en jornada' : '• Agenda libre hoy'">
+                    • Reservas activas en jornada
+                </p>
+            </article>
+        </div>
+    </section>
+
+    <!-- Accesos rápidos por rol -->
+    <section aria-label="Accesos rápidos" class="space-y-3">
+        <h2 class="text-sm font-semibold uppercase tracking-wider text-niebla/90">
+            Accesos Directos
+        </h2>
+
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+            <a th:href="@{/turnos}"
+               class="superficie-card estado-borde-ok group flex min-h-[44px] flex-col justify-between rounded-xl p-5 transition hover:border-coral/70">
+                <div class="flex items-start justify-between gap-3">
+                    <div>
+                        <h3 class="text-base font-bold text-white group-hover:text-coral transition">Turnos</h3>
+                        <p class="mt-1.5 text-sm leading-relaxed text-niebla/90">
+                            Agenda horizontal de 7 días en bloques de 15 min, señas, saldos y series semanales.
+                        </p>
+                    </div>
+                    <i data-lucide="calendar-clock" class="h-5 w-5 shrink-0 text-coral"></i>
+                </div>
+                <span class="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-white">
+                    <span>Ir a Turnos</span>
+                    <i data-lucide="arrow-right" class="h-3.5 w-3.5"></i>
+                </span>
+            </a>
+
+            <a th:href="@{/canchas}"
+               class="superficie-card group flex min-h-[44px] flex-col justify-between rounded-xl p-5 transition hover:border-coral/70">
+                <div class="flex items-start justify-between gap-3">
+                    <div>
+                        <h3 class="text-base font-bold text-white group-hover:text-coral transition">Canchas</h3>
+                        <p class="mt-1.5 text-sm leading-relaxed text-niebla/90">
+                            Consultar espacios, tarifas por deporte y grillas horarias.
+                        </p>
+                    </div>
+                    <i data-lucide="map-pinned" class="h-5 w-5 shrink-0 text-coral"></i>
+                </div>
+                <span class="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-white">
+                    <span>Ir a Canchas</span>
+                    <i data-lucide="arrow-right" class="h-3.5 w-3.5"></i>
+                </span>
+            </a>
+
+            <a sec:authorize="hasRole('SUPER_ADMIN')"
+               th:href="@{/deportes}"
+               class="superficie-card group flex min-h-[44px] flex-col justify-between rounded-xl p-5 transition hover:border-coral/70">
+                <div class="flex items-start justify-between gap-3">
+                    <div>
+                        <h3 class="text-base font-bold text-white group-hover:text-coral transition">Deportes</h3>
+                        <p class="mt-1.5 text-sm leading-relaxed text-niebla/90">
+                            Administrar el catálogo de disciplinas y altas rápidas.
+                        </p>
+                    </div>
+                    <i data-lucide="trophy" class="h-5 w-5 shrink-0 text-coral"></i>
+                </div>
+                <span class="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-white">
+                    <span>Gestionar Deportes</span>
+                    <i data-lucide="arrow-right" class="h-3.5 w-3.5"></i>
+                </span>
+            </a>
+
+            <a sec:authorize="hasRole('SUPER_ADMIN')"
+               th:href="@{/complejo}"
+               class="superficie-card group flex min-h-[44px] flex-col justify-between rounded-xl p-5 transition hover:border-coral/70">
+                <div class="flex items-start justify-between gap-3">
+                    <div>
+                        <h3 class="text-base font-bold text-white group-hover:text-coral transition">Config. del Complejo</h3>
+                        <p class="mt-1.5 text-sm leading-relaxed text-niebla/90">
+                            Datos del establecimiento, políticas operativas y alias de cobro.
+                        </p>
+                    </div>
+                    <i data-lucide="building-2" class="h-5 w-5 shrink-0 text-coral"></i>
+                </div>
+                <span class="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-white">
+                    <span>Abrir Configuración</span>
+                    <i data-lucide="arrow-right" class="h-3.5 w-3.5"></i>
+                </span>
+            </a>
+
+            <a th:href="@{/mi-perfil}"
+               class="superficie-card group flex min-h-[44px] flex-col justify-between rounded-xl p-5 transition hover:border-coral/70">
+                <div class="flex items-start justify-between gap-3">
+                    <div>
+                        <h3 class="text-base font-bold text-white group-hover:text-coral transition">Mi Perfil</h3>
+                        <p class="mt-1.5 text-sm leading-relaxed text-niebla/90">
+                            Revisar tus datos de operador y actualizar tu contraseña.
+                        </p>
+                    </div>
+                    <i data-lucide="user-cog" class="h-5 w-5 shrink-0 text-coral"></i>
+                </div>
+                <span class="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-white">
+                    <span>Ver Mi Perfil</span>
+                    <i data-lucide="arrow-right" class="h-3.5 w-3.5"></i>
+                </span>
+            </a>
+
+            <!-- Tarjeta informativa para operadores sin rol SUPER_ADMIN -->
+            <div sec:authorize="!hasRole('SUPER_ADMIN')"
+                 class="superficie-card estado-borde-aviso flex flex-col justify-between rounded-xl p-5">
+                <div class="flex items-start justify-between gap-3">
+                    <div>
+                        <h3 class="text-base font-bold text-white">Padrón de Clientes y Caja</h3>
+                        <p class="mt-1.5 text-sm leading-relaxed text-niebla/90">
+                            El padrón general de clientes y el arqueo de caja diaria se sumarán en las próximas iteraciones; mientras tanto los clientes y cobros ya se registran desde Turnos.
+                        </p>
+                    </div>
+                    <i data-lucide="wallet" class="h-5 w-5 shrink-0 text-estadoAviso"></i>
+                </div>
+                <span class="mt-4 text-sm font-semibold text-estadoAviso">• Próximamente en barra lateral</span>
             </div>
-            <p class="mt-2 text-sm text-[#602b1f]">• Complejo, Canchas y Turnos</p>
-            <p class="mt-1 text-xs text-[#602b1f]/80">Listo para continuar con la gestión operativa.</p>
-        </article>
-    </div>
+        </div>
+    </section>
 </section>
 </body>
 </html>
