@@ -28,8 +28,11 @@ public record TurnoReservaForm(
 	Long deporteId,
 
 	@Min(value = 1, message = "La cantidad mínima es 1 bloque")
-	@Max(value = 4, message = "Máximo 4 bloques consecutivos por reserva")
+	@Max(value = 3, message = "Máximo 3 bloques consecutivos por reserva")
 	int bloquesConsecutivos,
+
+	@Nullable
+	Boolean conIluminacion,
 
 	@Nullable
 	Boolean esSemanal,
@@ -80,7 +83,12 @@ public record TurnoReservaForm(
 ) {
 
 	public TurnoReservaForm {
+		conIluminacion = Boolean.TRUE.equals(conIluminacion);
 		esSemanal = Boolean.TRUE.equals(esSemanal);
+	}
+
+	public boolean conIluminacionActiva() {
+		return Boolean.TRUE.equals(conIluminacion);
 	}
 
 	public boolean esSemanalActivo() {
@@ -100,6 +108,7 @@ public record TurnoReservaForm(
 			horaInicio,
 			deporteIdDefault,
 			1,
+			false,
 			false,
 			4,
 			null,

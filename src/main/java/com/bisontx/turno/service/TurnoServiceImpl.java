@@ -59,6 +59,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class TurnoServiceImpl implements TurnoService {
 
 	private static final int INTERVALO_GRILLA_MINUTOS = 15;
+	private static final int MAX_BLOQUES_CONSECUTIVOS = 3;
 	private static final int DIAS_VENTANA_AGENDA = 7;
 	private static final int MIN_SEMANAS_SERIE = 2;
 	private static final int MAX_SEMANAS_SERIE = 24;
@@ -124,10 +125,11 @@ public class TurnoServiceImpl implements TurnoService {
 
 		Cancha canchaSeleccionada = seleccionarCanchaHabilitada(canchasActivas, canchaId);
 		List<DeporteCanchaOpcionView> deportesCancha = mapearDeportesActivos(canchaSeleccionada.getId());
+		int maxDuracionMinutos = deportesCancha.stream()
+			.mapToInt(DeporteCanchaOpcionView::duracionTurnoMinutos)
+			.max()
+			.orElse(INTERVALO_GRILLA_MINUTOS);
 		Map<DayOfWeek, HorarioCancha> horariosPorDia = cargarMapaHorarios(canchaSeleccionada.getId());
-
-		RangoGrilla rangoGrilla = calcularRangoGrilla(horariosPorDia.values());
-		List<ColumnaHorarioView> columnas = construirColumnasHorario(rangoGrilla);
 
 		List<Turno> turnosVentana = turnoRepository.findActivosEnRangoParaAgenda(
 			canchaSeleccionada.getId(),
@@ -136,7 +138,10 @@ public class TurnoServiceImpl implements TurnoService {
 			EstadoTurno.CANCELADO
 		);
 
-		Map<String, Integer> maxOrdenPorSerie = calcularMaxOrdenActivoPorSeries(turnosVentana);
+		RangoGrilla rangoGrilla = calcularRangoGrilla(horariosPorDia.values(), turnosVentana);
+		List<ColumnaHorarioView> columnas = construirColumnasHorario(rangoGrilla);
+
+		ResumenSeries resumenSeries = calcularResumenActivoPorSeries(turnosVentana);
 		Map<LocalDate, List<Turno>> turnosPorFecha = new HashMap<>();
 		for (Turno turno : turnosVentana) {
 			turnosPorFecha.computeIfAbsent(turno.getFechaOperativa(), k -> new ArrayList<>()).add(turno);
@@ -147,7 +152,17 @@ public class TurnoServiceImpl implements TurnoService {
 			LocalDate fecha = inicioVentana.plusDays(i);
 			HorarioCancha horarioDia = horariosPorDia.get(fecha.getDayOfWeek());
 			List<Turno> turnosDia = turnosPorFecha.getOrDefault(fecha, List.of());
-			filas.add(construirFilaDia(fecha, hoy, ahora, horarioDia, rangoGrilla, columnas, turnosDia, maxOrdenPorSerie));
+			filas.add(construirFilaDia(
+				fecha,
+				hoy,
+				ahora,
+				horarioDia,
+				rangoGrilla,
+				columnas,
+				turnosDia,
+				maxDuracionMinutos,
+				resumenSeries
+			));
 		}
 
 		return new AgendaTurnosView(
@@ -173,21 +188,32 @@ public class TurnoServiceImpl implements TurnoService {
 
 	@Override
 	@Transactional(readOnly = true)
+	@Nullable
+	public CanchaSelectorView obtenerResumenCancha(Long canchaId) {
+		return canchaRepository.findById(canchaId)
+			.map(this::aSelectorView)
+			.orElse(null);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
 	public PreviewDisponibilidadView previsualizarDisponibilidad(
 		Long canchaId,
 		@Nullable LocalDate fechaOperativa,
 		@Nullable LocalTime horaInicio,
 		@Nullable Long deporteId,
 		int bloquesConsecutivos,
+		boolean conIluminacion,
 		boolean esSemanal,
 		@Nullable Integer cantidadSemanas,
 		@Nullable Long excluirTurnoId,
 		RolUsuario rolUsuario
 	) {
 		LocalDateTime ahora = LocalDateTime.now();
-		int bloques = Math.max(1, Math.min(bloquesConsecutivos, 4));
+		int bloques = Math.max(1, Math.min(bloquesConsecutivos, MAX_BLOQUES_CONSECUTIVOS));
 		ConfiguracionComplejoForm config = complejoService.obtenerFormularioConfiguracion();
 		BigDecimal porcentajeSena = config.porcentajeSenaSugerido();
+		BigDecimal cero = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
 
 		Cancha cancha = canchaRepository.findById(canchaId).orElse(null);
 		if (cancha == null || !cancha.isActivo()) {
@@ -199,9 +225,15 @@ public class TurnoServiceImpl implements TurnoService {
 				0,
 				null,
 				false,
-				BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP),
+				false,
+				null,
+				cero,
+				cero,
+				cero,
 				porcentajeSena,
-				BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP),
+				cero,
+				esSemanal,
+				cero,
 				null,
 				null
 			);
@@ -220,18 +252,27 @@ public class TurnoServiceImpl implements TurnoService {
 				0,
 				null,
 				false,
-				BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP),
+				false,
+				null,
+				cero,
+				cero,
+				cero,
 				porcentajeSena,
-				BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP),
+				cero,
+				esSemanal,
+				cero,
 				null,
 				null
 			);
 		}
 
+		boolean iluminacionAplicada = conIluminacion && cancha.isIluminacion();
 		int duracionTotal = canchaDeporte.getDuracionTurnoMinutos() * bloques;
-		BigDecimal precioTotal = canchaDeporte.getPrecioTurno()
+		BigDecimal precioBase = canchaDeporte.getPrecioTurno()
 			.multiply(BigDecimal.valueOf(bloques))
 			.setScale(2, RoundingMode.HALF_UP);
+		BigDecimal montoIluminacion = calcularMontoIluminacion(cancha, iluminacionAplicada, bloques);
+		BigDecimal precioTotal = precioBase.add(montoIluminacion).setScale(2, RoundingMode.HALF_UP);
 		BigDecimal senaSugerida = calcularSenaSugerida(precioTotal, porcentajeSena);
 
 		if (fechaOperativa == null || horaInicio == null) {
@@ -243,9 +284,15 @@ public class TurnoServiceImpl implements TurnoService {
 				duracionTotal,
 				null,
 				false,
+				false,
+				null,
+				precioBase,
+				montoIluminacion,
 				precioTotal,
 				porcentajeSena,
 				senaSugerida,
+				esSemanal,
+				precioTotal,
 				null,
 				null
 			);
@@ -263,6 +310,12 @@ public class TurnoServiceImpl implements TurnoService {
 			excluidos
 		);
 
+		LocalDateTime inicioBaseDt = validacionBase.inicioReal();
+		LocalDateTime finBaseDt = validacionBase.finReal();
+		LocalTime horaFinBase = finBaseDt != null ? finBaseDt.toLocalTime() : null;
+		boolean iniciaDiaSiguiente = inicioBaseDt != null && inicioBaseDt.toLocalDate().isAfter(fechaOperativa);
+		LocalDate fechaRealInicio = inicioBaseDt != null ? inicioBaseDt.toLocalDate() : null;
+
 		if (!validacionBase.valido()) {
 			return new PreviewDisponibilidadView(
 				true,
@@ -270,18 +323,22 @@ public class TurnoServiceImpl implements TurnoService {
 				validacionBase.motivoError(),
 				canchaDeporte.getDeporte().getNombre(),
 				duracionTotal,
-				validacionBase.finReal() != null ? validacionBase.finReal().toLocalTime() : null,
+				horaFinBase,
 				validacionBase.finalizaDiaSiguiente(),
+				iniciaDiaSiguiente,
+				fechaRealInicio,
+				precioBase,
+				montoIluminacion,
 				precioTotal,
 				porcentajeSena,
 				senaSugerida,
+				esSemanal,
+				precioTotal,
 				null,
 				null
 			);
 		}
 
-		LocalDateTime finBaseDt = validacionBase.finReal();
-		LocalTime horaFinBase = finBaseDt != null ? finBaseDt.toLocalTime() : null;
 		boolean incluyeHorarioPasado = finBaseDt != null && !finBaseDt.isAfter(ahora);
 
 		if (incluyeHorarioPasado && !puedeReservarEnPasado(rolUsuario)) {
@@ -293,9 +350,15 @@ public class TurnoServiceImpl implements TurnoService {
 				duracionTotal,
 				horaFinBase,
 				validacionBase.finalizaDiaSiguiente(),
+				iniciaDiaSiguiente,
+				fechaRealInicio,
+				precioBase,
+				montoIluminacion,
 				precioTotal,
 				porcentajeSena,
 				senaSugerida,
+				esSemanal,
+				precioTotal,
 				null,
 				null
 			);
@@ -313,9 +376,15 @@ public class TurnoServiceImpl implements TurnoService {
 					duracionTotal,
 					horaFinBase,
 					validacionBase.finalizaDiaSiguiente(),
+					iniciaDiaSiguiente,
+					fechaRealInicio,
+					precioBase,
+					montoIluminacion,
 					precioTotal,
 					porcentajeSena,
 					senaSugerida,
+					true,
+					precioTotal,
 					null,
 					null
 				);
@@ -340,9 +409,15 @@ public class TurnoServiceImpl implements TurnoService {
 						duracionTotal,
 						horaFinBase,
 						validacionBase.finalizaDiaSiguiente(),
+						iniciaDiaSiguiente,
+						fechaRealInicio,
+						precioBase,
+						montoIluminacion,
 						precioTotal,
 						porcentajeSena,
 						senaSugerida,
+						true,
+						precioTotal,
 						null,
 						null
 					);
@@ -358,9 +433,15 @@ public class TurnoServiceImpl implements TurnoService {
 							duracionTotal,
 							horaFinBase,
 							validacionBase.finalizaDiaSiguiente(),
+							iniciaDiaSiguiente,
+							fechaRealInicio,
+							precioBase,
+							montoIluminacion,
 							precioTotal,
 							porcentajeSena,
 							senaSugerida,
+							true,
+							precioTotal,
 							null,
 							null
 						);
@@ -386,9 +467,15 @@ public class TurnoServiceImpl implements TurnoService {
 			duracionTotal,
 			horaFinBase,
 			validacionBase.finalizaDiaSiguiente(),
+			iniciaDiaSiguiente,
+			fechaRealInicio,
+			precioBase,
+			montoIluminacion,
 			precioTotal,
 			porcentajeSena,
 			senaSugerida,
+			esSemanal,
+			precioTotal,
 			detalleSerie,
 			advertenciaPasado
 		);
@@ -416,11 +503,18 @@ public class TurnoServiceImpl implements TurnoService {
 			throw new ReglaNegocioException("El deporte seleccionado no está habilitado en esta cancha.");
 		}
 
-		int bloques = Math.max(1, Math.min(form.bloquesConsecutivos(), 4));
+		if (form.conIluminacionActiva() && !cancha.isIluminacion()) {
+			throw new ReglaNegocioException("Esta cancha no cuenta con iluminación nocturna habilitada.");
+		}
+
+		int bloques = Math.max(1, Math.min(form.bloquesConsecutivos(), MAX_BLOQUES_CONSECUTIVOS));
 		int duracionTotal = canchaDeporte.getDuracionTurnoMinutos() * bloques;
-		BigDecimal precioLista = canchaDeporte.getPrecioTurno()
+		boolean conIluminacion = form.conIluminacionActiva() && cancha.isIluminacion();
+		BigDecimal precioBase = canchaDeporte.getPrecioTurno()
 			.multiply(BigDecimal.valueOf(bloques))
 			.setScale(2, RoundingMode.HALF_UP);
+		BigDecimal montoIluminacion = calcularMontoIluminacion(cancha, conIluminacion, bloques);
+		BigDecimal precioLista = precioBase.add(montoIluminacion).setScale(2, RoundingMode.HALF_UP);
 
 		int cantidadFechas = 1;
 		if (form.esSemanalActivo()) {
@@ -492,7 +586,9 @@ public class TurnoServiceImpl implements TurnoService {
 				intervalo.fin(),
 				bloques,
 				duracionTotal,
+				conIluminacion,
 				precioLista,
+				montoIluminacion,
 				form.esSemanalActivo(),
 				serieId,
 				form.esSemanalActivo() ? (i + 1) : null,
@@ -528,7 +624,26 @@ public class TurnoServiceImpl implements TurnoService {
 			.orElseThrow(() -> new ReglaNegocioException("El turno solicitado no existe."));
 
 		List<PagoResumenView> pagos = pagoService.listarPorTurno(turnoId);
-		List<DeporteCanchaOpcionView> deportesCancha = mapearDeportesActivos(turno.getCancha().getId());
+		List<DeporteCanchaOpcionView> deportesCancha = new ArrayList<>(mapearDeportesActivos(turno.getCancha().getId()));
+		boolean deporteSigueActivo = deportesCancha.stream()
+			.anyMatch(d -> d.deporteId().equals(turno.getDeporte().getId()));
+		if (!deporteSigueActivo) {
+			int bloquesTurno = Math.max(1, turno.getBloquesConsecutivos());
+			int duracionUnitaria = Math.max(INTERVALO_GRILLA_MINUTOS, turno.getDuracionMinutos() / bloquesTurno);
+			BigDecimal baseTurno = turno.getPrecioLista().subtract(turno.getMontoIluminacion());
+			if (baseTurno.compareTo(BigDecimal.ZERO) < 0) {
+				baseTurno = BigDecimal.ZERO;
+			}
+			BigDecimal precioUnitario = baseTurno
+				.divide(BigDecimal.valueOf(bloquesTurno), 2, RoundingMode.HALF_UP);
+			deportesCancha.add(new DeporteCanchaOpcionView(
+				turno.getDeporte().getId(),
+				turno.getDeporte().getNombre(),
+				duracionUnitaria,
+				precioUnitario,
+				false
+			));
+		}
 
 		boolean esUltimaFechaSerie = false;
 		int cantidadFuturosSerie = 0;
@@ -558,10 +673,19 @@ public class TurnoServiceImpl implements TurnoService {
 		boolean puedeEditarOCancelar = turno.getEstado() != EstadoTurno.CANCELADO
 			&& (!finalizado || puedeModificarOCancelarFinalizado(rolUsuario));
 
+		BigDecimal montoIluminacion = turno.getMontoIluminacion();
+		BigDecimal precioBase = turno.getPrecioLista().subtract(montoIluminacion);
+		if (precioBase.compareTo(BigDecimal.ZERO) < 0) {
+			precioBase = BigDecimal.ZERO;
+		}
+		precioBase = precioBase.setScale(2, RoundingMode.HALF_UP);
+
 		return new TurnoDetalleView(
 			turno.getId(),
 			turno.getCancha().getId(),
 			turno.getCancha().getNombre(),
+			turno.getCancha().isIluminacion(),
+			turno.getCancha().getCostoIluminacion(),
 			turno.getDeporte().getId(),
 			turno.getDeporte().getNombre(),
 			turno.getCliente().getId(),
@@ -577,12 +701,15 @@ public class TurnoServiceImpl implements TurnoService {
 			finalizaDiaSiguiente,
 			turno.getBloquesConsecutivos(),
 			turno.getDuracionMinutos(),
+			turno.isConIluminacion(),
 			turno.getEstado(),
 			estadoVisualEtiqueta,
 			enCurso,
 			finalizado,
 			puedeEditarOCancelar,
 			turno.getEstadoPago(),
+			precioBase,
+			montoIluminacion,
 			turno.getPrecioLista(),
 			turno.getDescuentoAplicado(),
 			turno.getPrecioFinal(),
@@ -604,6 +731,10 @@ public class TurnoServiceImpl implements TurnoService {
 	@Transactional
 	public void registrarCobroSaldo(Long turnoId, TurnoCobroSaldoForm form, Long usuarioId) {
 		Turno turno = turnoRepository.findByIdConDetalle(turnoId)
+			.orElseThrow(() -> new ReglaNegocioException("El turno no existe."));
+		canchaRepository.findByIdForUpdate(turno.getCancha().getId())
+			.orElseThrow(() -> new ReglaNegocioException("La cancha del turno no existe."));
+		turno = turnoRepository.findByIdForUpdateConDetalle(turnoId)
 			.orElseThrow(() -> new ReglaNegocioException("El turno no existe."));
 		if (turno.getEstado() == EstadoTurno.CANCELADO) {
 			throw new ReglaNegocioException("No se puede cobrar saldo sobre un turno cancelado.");
@@ -644,6 +775,8 @@ public class TurnoServiceImpl implements TurnoService {
 
 		Cancha cancha = canchaRepository.findByIdForUpdate(turnoBase.getCancha().getId())
 			.orElseThrow(() -> new ReglaNegocioException("La cancha del turno no existe."));
+		turnoBase = turnoRepository.findByIdForUpdateConDetalle(turnoId)
+			.orElseThrow(() -> new ReglaNegocioException("El turno no existe."));
 		if (!cancha.isActivo()) {
 			throw new ReglaNegocioException("La cancha está desactivada y no permite reprogramar turnos.");
 		}
@@ -653,11 +786,18 @@ public class TurnoServiceImpl implements TurnoService {
 			throw new ReglaNegocioException("El deporte elegido no está habilitado en esta cancha.");
 		}
 
-		int bloques = Math.max(1, Math.min(form.bloquesConsecutivos(), 4));
+		if (form.conIluminacionActiva() && !cancha.isIluminacion()) {
+			throw new ReglaNegocioException("Esta cancha no cuenta con iluminación nocturna habilitada.");
+		}
+
+		int bloques = Math.max(1, Math.min(form.bloquesConsecutivos(), MAX_BLOQUES_CONSECUTIVOS));
 		int duracionTotal = canchaDeporte.getDuracionTurnoMinutos() * bloques;
-		BigDecimal nuevoPrecioLista = canchaDeporte.getPrecioTurno()
+		boolean conIluminacion = form.conIluminacionActiva() && cancha.isIluminacion();
+		BigDecimal nuevoPrecioBase = canchaDeporte.getPrecioTurno()
 			.multiply(BigDecimal.valueOf(bloques))
 			.setScale(2, RoundingMode.HALF_UP);
+		BigDecimal nuevoMontoIluminacion = calcularMontoIluminacion(cancha, conIluminacion, bloques);
+		BigDecimal nuevoPrecioLista = nuevoPrecioBase.add(nuevoMontoIluminacion).setScale(2, RoundingMode.HALF_UP);
 
 		List<Turno> objetivos;
 		if (form.aplicarAFuturosActivo() && turnoBase.isEsSemanal() && turnoBase.getSerieId() != null && turnoBase.getOrdenSerie() != null) {
@@ -731,7 +871,7 @@ public class TurnoServiceImpl implements TurnoService {
 			objetivo.setDeporte(canchaDeporte.getDeporte());
 			objetivo.setBloquesConsecutivos(bloques);
 			objetivo.setDuracionMinutos(duracionTotal);
-			objetivo.actualizarPrecioLista(nuevoPrecioLista);
+			objetivo.actualizarTarifa(nuevoPrecioLista, conIluminacion, nuevoMontoIluminacion);
 			if (objetivo.getId().equals(turnoBase.getId())) {
 				objetivo.setObservaciones(form.observaciones());
 			}
@@ -782,9 +922,12 @@ public class TurnoServiceImpl implements TurnoService {
 
 		int bloques = ultimoActivo.getBloquesConsecutivos();
 		int duracionTotal = canchaDeporte.getDuracionTurnoMinutos() * bloques;
-		BigDecimal precioLista = canchaDeporte.getPrecioTurno()
+		boolean conIluminacion = ultimoActivo.isConIluminacion() && cancha.isIluminacion();
+		BigDecimal precioBase = canchaDeporte.getPrecioTurno()
 			.multiply(BigDecimal.valueOf(bloques))
 			.setScale(2, RoundingMode.HALF_UP);
+		BigDecimal montoIluminacion = calcularMontoIluminacion(cancha, conIluminacion, bloques);
+		BigDecimal precioLista = precioBase.add(montoIluminacion).setScale(2, RoundingMode.HALF_UP);
 		LocalTime horaInicio = ultimoActivo.getInicio().toLocalTime();
 		Map<DayOfWeek, HorarioCancha> horariosPorDia = cargarMapaHorarios(cancha.getId());
 
@@ -833,7 +976,9 @@ public class TurnoServiceImpl implements TurnoService {
 				intervalo.fin(),
 				bloques,
 				duracionTotal,
+				conIluminacion,
 				precioLista,
+				montoIluminacion,
 				true,
 				turnoReferencia.getSerieId(),
 				ultimoOrden + i + 1,
@@ -851,6 +996,10 @@ public class TurnoServiceImpl implements TurnoService {
 	public int cancelar(Long turnoId, TurnoCancelarForm form, Long usuarioId, RolUsuario rolUsuario) {
 		LocalDateTime ahora = LocalDateTime.now();
 		Turno turno = turnoRepository.findByIdConDetalle(turnoId)
+			.orElseThrow(() -> new ReglaNegocioException("El turno no existe."));
+		canchaRepository.findByIdForUpdate(turno.getCancha().getId())
+			.orElseThrow(() -> new ReglaNegocioException("La cancha del turno no existe."));
+		turno = turnoRepository.findByIdForUpdateConDetalle(turnoId)
 			.orElseThrow(() -> new ReglaNegocioException("El turno no existe."));
 		if (turno.getEstado() == EstadoTurno.CANCELADO) {
 			throw new ReglaNegocioException("Este turno ya se encuentra cancelado.");
@@ -975,7 +1124,8 @@ public class TurnoServiceImpl implements TurnoService {
 				cd.getDeporte().getId(),
 				cd.getDeporte().getNombre(),
 				cd.getDuracionTurnoMinutos(),
-				cd.getPrecioTurno()
+				cd.getPrecioTurno(),
+				true
 			))
 			.toList();
 	}
@@ -996,7 +1146,7 @@ public class TurnoServiceImpl implements TurnoService {
 		return mapa;
 	}
 
-	private RangoGrilla calcularRangoGrilla(Collection<HorarioCancha> horarios) {
+	private RangoGrilla calcularRangoGrilla(Collection<HorarioCancha> horarios, List<Turno> turnosVentana) {
 		int minApertura = Integer.MAX_VALUE;
 		int maxCierre = Integer.MIN_VALUE;
 
@@ -1012,6 +1162,15 @@ public class TurnoServiceImpl implements TurnoService {
 			maxCierre = Math.max(maxCierre, cierreRedondeado);
 		}
 
+		for (Turno t : turnosVentana) {
+			int inicioMin = (int) Duration.between(t.getFechaOperativa().atStartOfDay(), t.getInicio()).toMinutes();
+			int finMin = (int) Duration.between(t.getFechaOperativa().atStartOfDay(), t.getFin()).toMinutes();
+			minApertura = Math.min(minApertura, Math.floorDiv(inicioMin, INTERVALO_GRILLA_MINUTOS) * INTERVALO_GRILLA_MINUTOS);
+			int finRedondeado = ((finMin + INTERVALO_GRILLA_MINUTOS - 1) / INTERVALO_GRILLA_MINUTOS)
+				* INTERVALO_GRILLA_MINUTOS;
+			maxCierre = Math.max(maxCierre, finRedondeado);
+		}
+
 		if (minApertura == Integer.MAX_VALUE || maxCierre <= minApertura) {
 			return new RangoGrilla(0, 0);
 		}
@@ -1024,7 +1183,7 @@ public class TurnoServiceImpl implements TurnoService {
 		}
 		List<ColumnaHorarioView> columnas = new ArrayList<>();
 		for (int m = rango.minApertura(); m < rango.maxCierre(); m += INTERVALO_GRILLA_MINUTOS) {
-			int mod = m % 1440;
+			int mod = Math.floorMod(m, 1440);
 			LocalTime hora = LocalTime.of(mod / 60, mod % 60);
 			columnas.add(new ColumnaHorarioView(
 				hora,
@@ -1044,7 +1203,8 @@ public class TurnoServiceImpl implements TurnoService {
 		RangoGrilla rangoGrilla,
 		List<ColumnaHorarioView> columnas,
 		List<Turno> turnosDia,
-		Map<String, Integer> maxOrdenPorSerie
+		int maxDuracionMinutos,
+		ResumenSeries resumenSeries
 	) {
 		LocalTime aperturaDia = horarioDia != null ? horarioDia.getHoraApertura() : null;
 		LocalTime cierreDia = horarioDia != null ? horarioDia.getHoraCierre() : null;
@@ -1056,7 +1216,7 @@ public class TurnoServiceImpl implements TurnoService {
 		String diaEtiqueta = etiquetaDiaCorto(fecha.getDayOfWeek());
 		String fechaCorta = fecha.format(FORMATO_FECHA_CORTA);
 
-		if (cerrado || !rangoGrilla.tieneFranja()) {
+		if ((cerrado && turnosDia.isEmpty()) || !rangoGrilla.tieneFranja()) {
 			return new FilaDiaAgendaView(
 				fecha,
 				diaEtiqueta,
@@ -1069,11 +1229,20 @@ public class TurnoServiceImpl implements TurnoService {
 			);
 		}
 
-		int aperturaDiaMin = aMinutosDia(aperturaDia);
-		int cierreDiaMin = calcularMinutoCierreOperativo(aperturaDia, cierreDia);
-		boolean cruzaMedianoche = cierreDiaMin > 1440;
-		String resumenHorario = aperturaDia.format(FORMATO_HORA) + " a " + cierreDia.format(FORMATO_HORA)
-			+ (cruzaMedianoche ? " (+1)" : "");
+		int aperturaDiaMin;
+		int cierreDiaMin;
+		String resumenHorario;
+		if (cerrado) {
+			aperturaDiaMin = Integer.MAX_VALUE;
+			cierreDiaMin = Integer.MIN_VALUE;
+			resumenHorario = "Cerrado (con turnos previos)";
+		} else {
+			aperturaDiaMin = aMinutosDia(aperturaDia);
+			cierreDiaMin = calcularMinutoCierreOperativo(aperturaDia, cierreDia);
+			boolean cruzaMedianoche = cierreDiaMin > 1440;
+			resumenHorario = aperturaDia.format(FORMATO_HORA) + " a " + cierreDia.format(FORMATO_HORA)
+				+ (cruzaMedianoche ? " (+1)" : "");
+		}
 
 		int totalCols = columnas.size();
 		Map<Integer, TurnoUbicado> turnosPorColInicio = new HashMap<>();
@@ -1081,9 +1250,12 @@ public class TurnoServiceImpl implements TurnoService {
 			long inicioMinDesdeDia = Duration.between(fecha.atStartOfDay(), turno.getInicio()).toMinutes();
 			int colInicio = (int) Math.floor((inicioMinDesdeDia - rangoGrilla.minApertura()) / (double) INTERVALO_GRILLA_MINUTOS);
 			colInicio = Math.max(0, Math.min(colInicio, totalCols - 1));
+			while (turnosPorColInicio.containsKey(colInicio) && colInicio < totalCols - 1) {
+				colInicio++;
+			}
 			int colspan = Math.max(1, (int) Math.ceil(turno.getDuracionMinutos() / (double) INTERVALO_GRILLA_MINUTOS));
 			colspan = Math.min(colspan, totalCols - colInicio);
-			turnosPorColInicio.putIfAbsent(colInicio, new TurnoUbicado(turno, colspan));
+			turnosPorColInicio.put(colInicio, new TurnoUbicado(turno, colspan));
 		}
 
 		List<CeldaAgendaView> celdas = new ArrayList<>();
@@ -1092,10 +1264,12 @@ public class TurnoServiceImpl implements TurnoService {
 			TurnoUbicado ubicado = turnosPorColInicio.get(col);
 			if (ubicado != null) {
 				Turno t = ubicado.turno();
+				Integer maxOrden = t.getSerieId() != null ? resumenSeries.maxOrdenPorSerie().get(t.getSerieId()) : null;
+				int activosSerie = t.getSerieId() != null ? resumenSeries.activosPorSerie().getOrDefault(t.getSerieId(), 0) : 0;
 				boolean esUltima = t.isEsSemanal()
 					&& t.getSerieId() != null
 					&& t.getOrdenSerie() != null
-					&& t.getOrdenSerie().equals(maxOrdenPorSerie.get(t.getSerieId()));
+					&& t.getOrdenSerie().equals(maxOrden);
 				String rangoTexto = t.getInicio().toLocalTime().format(FORMATO_HORA)
 					+ "–" + t.getFin().toLocalTime().format(FORMATO_HORA);
 				boolean turnoFinalizado = esTurnoFinalizado(t, ahora);
@@ -1111,10 +1285,12 @@ public class TurnoServiceImpl implements TurnoService {
 					turnoFinalizado,
 					t.getEstadoPago(),
 					t.getSaldoPendiente(),
+					t.isConIluminacion(),
 					t.isEsSemanal(),
 					esUltima,
 					t.getOrdenSerie(),
-					t.getTotalSerie()
+					t.getTotalSerie(),
+					activosSerie
 				));
 				col += ubicado.colspan();
 				continue;
@@ -1124,12 +1300,15 @@ public class TurnoServiceImpl implements TurnoService {
 			int slotMinFin = slotMinInicio + INTERVALO_GRILLA_MINUTOS;
 			ColumnaHorarioView colView = columnas.get(col);
 
-			if (slotMinInicio < aperturaDiaMin || slotMinFin > cierreDiaMin) {
+			if (cerrado || slotMinInicio < aperturaDiaMin || slotMinFin > cierreDiaMin) {
 				celdas.add(CeldaAgendaView.fueraHorario(colView.hora(), colView.etiqueta()));
 			} else {
+				LocalDateTime slotInicioReal = fecha.atStartOfDay().plusMinutes(slotMinInicio);
 				LocalDateTime slotFinReal = fecha.atStartOfDay().plusMinutes(slotMinFin);
-				boolean slotPasado = !slotFinReal.isAfter(ahora);
-				celdas.add(CeldaAgendaView.libre(colView.hora(), colView.etiqueta(), slotPasado));
+				LocalDateTime finMaximoPosible = slotInicioReal.plusMinutes(maxDuracionMinutos);
+				boolean slotPasado = !finMaximoPosible.isAfter(ahora);
+				boolean slotEnCurso = !slotFinReal.isAfter(ahora) && finMaximoPosible.isAfter(ahora);
+				celdas.add(CeldaAgendaView.libre(colView.hora(), colView.etiqueta(), slotPasado, slotEnCurso));
 			}
 			col++;
 		}
@@ -1139,7 +1318,7 @@ public class TurnoServiceImpl implements TurnoService {
 			diaEtiqueta,
 			fechaCorta,
 			fecha.equals(hoy),
-			false,
+			cerrado,
 			resumenHorario,
 			turnosDia.size(),
 			celdas
@@ -1154,6 +1333,12 @@ public class TurnoServiceImpl implements TurnoService {
 		Map<DayOfWeek, HorarioCancha> horariosPorDia,
 		Set<Long> excluirTurnoIds
 	) {
+		if (horaInicio.getMinute() % INTERVALO_GRILLA_MINUTOS != 0) {
+			return ResultadoValidacionIntervalo.error(
+				"La hora de inicio debe coincidir con intervalos de 15 minutos (:00, :15, :30 o :45)."
+			);
+		}
+
 		HorarioCancha horarioDia = horariosPorDia.get(fechaOperativa.getDayOfWeek());
 		LocalTime apertura = horarioDia != null ? horarioDia.getHoraApertura() : null;
 		LocalTime cierre = horarioDia != null ? horarioDia.getHoraCierre() : null;
@@ -1182,6 +1367,7 @@ public class TurnoServiceImpl implements TurnoService {
 				"La cancha abre a las " + apertura.format(FORMATO_HORA) + " los días "
 					+ etiquetaDiaLargo(fechaOperativa.getDayOfWeek()) + ". No se puede agendar a las "
 					+ horaInicio.format(FORMATO_HORA) + ".",
+				inicioReal,
 				finReal,
 				finalizaDiaSiguiente
 			);
@@ -1194,6 +1380,7 @@ public class TurnoServiceImpl implements TurnoService {
 				return ResultadoValidacionIntervalo.errorConFin(
 					"El horario elegido (" + horaInicio.format(FORMATO_HORA)
 						+ ") queda fuera del horario de funcionamiento de la cancha (cierra a las " + cierreTexto + ").",
+					inicioReal,
 					finReal,
 					finalizaDiaSiguiente
 				);
@@ -1202,6 +1389,7 @@ public class TurnoServiceImpl implements TurnoService {
 				"No alcanza el tiempo antes del cierre de la cancha (" + cierreTexto + "): solo quedan "
 					+ minHastaCierre + " min disponibles y el turno requiere " + duracionMinutos
 					+ " min (finalizaría a las " + finReal.toLocalTime().format(FORMATO_HORA) + ").",
+				inicioReal,
 				finReal,
 				finalizaDiaSiguiente
 			);
@@ -1220,6 +1408,7 @@ public class TurnoServiceImpl implements TurnoService {
 						"Ya existe un turno reservado de " + choque.getInicio().toLocalTime().format(FORMATO_HORA)
 							+ " a " + choque.getFin().toLocalTime().format(FORMATO_HORA)
 							+ " (" + choque.getDeporte().getNombre() + " · " + choque.getCliente().getNombreCompleto() + ").",
+						inicioReal,
 						finReal,
 						finalizaDiaSiguiente
 					);
@@ -1230,6 +1419,7 @@ public class TurnoServiceImpl implements TurnoService {
 						+ " y solo hay " + minDisponibles + " min disponibles (el turno requiere "
 						+ duracionMinutos + " min y finalizaría a las "
 						+ finReal.toLocalTime().format(FORMATO_HORA) + ").",
+					inicioReal,
 					finReal,
 					finalizaDiaSiguiente
 				);
@@ -1239,6 +1429,7 @@ public class TurnoServiceImpl implements TurnoService {
 					+ choque.getInicio().toLocalTime().format(FORMATO_HORA) + " a "
 					+ choque.getFin().toLocalTime().format(FORMATO_HORA)
 					+ " (" + choque.getCliente().getNombreCompleto() + ").",
+				inicioReal,
 				finReal,
 				finalizaDiaSiguiente
 			);
@@ -1259,7 +1450,16 @@ public class TurnoServiceImpl implements TurnoService {
 				if (form.montoInicial() == null || form.montoInicial().compareTo(BigDecimal.ZERO) <= 0) {
 					throw new ReglaNegocioException("Ingresá un monto de seña o pago mayor a $0,00.");
 				}
-				yield form.montoInicial().setScale(2, RoundingMode.HALF_UP);
+				BigDecimal monto = form.montoInicial().setScale(2, RoundingMode.HALF_UP);
+				if (monto.compareTo(precioLista) > 0) {
+					String detalleSerie = form.esSemanalActivo()
+						? " En turnos semanales el cobro inicial se aplica solo sobre la 1.ª fecha."
+						: "";
+					throw new ReglaNegocioException(
+						"El monto ingresado ($" + monto + ") supera el valor del turno ($" + precioLista + ")." + detalleSerie
+					);
+				}
+				yield monto;
 			}
 			default -> BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
 		};
@@ -1270,7 +1470,7 @@ public class TurnoServiceImpl implements TurnoService {
 			.divide(new BigDecimal("100"), 2, RoundingMode.HALF_UP);
 	}
 
-	private Map<String, Integer> calcularMaxOrdenActivoPorSeries(List<Turno> turnos) {
+	private ResumenSeries calcularResumenActivoPorSeries(List<Turno> turnos) {
 		Set<String> serieIds = new HashSet<>();
 		for (Turno t : turnos) {
 			if (t.isEsSemanal() && t.getSerieId() != null) {
@@ -1278,17 +1478,33 @@ public class TurnoServiceImpl implements TurnoService {
 			}
 		}
 		if (serieIds.isEmpty()) {
-			return Map.of();
+			return new ResumenSeries(Map.of(), Map.of());
 		}
-		Map<String, Integer> resultado = new HashMap<>();
-		for (Object[] fila : turnoRepository.findMaxOrdenActivoPorSeries(serieIds, EstadoTurno.CANCELADO)) {
+		Map<String, Integer> maxOrden = new HashMap<>();
+		Map<String, Integer> activos = new HashMap<>();
+		for (Object[] fila : turnoRepository.findResumenActivoPorSeries(serieIds, EstadoTurno.CANCELADO)) {
 			String serieId = (String) fila[0];
-			Integer maxOrden = (Integer) fila[1];
-			if (serieId != null && maxOrden != null) {
-				resultado.put(serieId, maxOrden);
+			Integer max = (Integer) fila[1];
+			Long count = (Long) fila[2];
+			if (serieId != null) {
+				if (max != null) {
+					maxOrden.put(serieId, max);
+				}
+				if (count != null) {
+					activos.put(serieId, count.intValue());
+				}
 			}
 		}
-		return resultado;
+		return new ResumenSeries(maxOrden, activos);
+	}
+
+	private BigDecimal calcularMontoIluminacion(Cancha cancha, boolean conIluminacion, int bloques) {
+		if (!conIluminacion || !cancha.isIluminacion()) {
+			return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+		}
+		return cancha.getCostoIluminacion()
+			.multiply(BigDecimal.valueOf(bloques))
+			.setScale(2, RoundingMode.HALF_UP);
 	}
 
 	private CanchaSelectorView aSelectorView(Cancha cancha) {
@@ -1297,7 +1513,8 @@ public class TurnoServiceImpl implements TurnoService {
 			cancha.getNombre(),
 			cancha.getTipoSuperficie().getEtiqueta(),
 			cancha.isTechada(),
-			cancha.isIluminacion()
+			cancha.isIluminacion(),
+			cancha.getCostoIluminacion()
 		);
 	}
 
@@ -1335,6 +1552,9 @@ public class TurnoServiceImpl implements TurnoService {
 		};
 	}
 
+	private record ResumenSeries(Map<String, Integer> maxOrdenPorSerie, Map<String, Integer> activosPorSerie) {
+	}
+
 	private record RangoGrilla(int minApertura, int maxCierre) {
 		boolean tieneFranja() {
 			return maxCierre > minApertura;
@@ -1362,8 +1582,13 @@ public class TurnoServiceImpl implements TurnoService {
 			return new ResultadoValidacionIntervalo(false, motivo, null, null, false);
 		}
 
-		static ResultadoValidacionIntervalo errorConFin(String motivo, LocalDateTime fin, boolean diaSig) {
-			return new ResultadoValidacionIntervalo(false, motivo, null, fin, diaSig);
+		static ResultadoValidacionIntervalo errorConFin(
+			String motivo,
+			LocalDateTime inicio,
+			LocalDateTime fin,
+			boolean diaSig
+		) {
+			return new ResultadoValidacionIntervalo(false, motivo, inicio, fin, diaSig);
 		}
 	}
 

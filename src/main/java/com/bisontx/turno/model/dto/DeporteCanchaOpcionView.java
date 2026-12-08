@@ -6,6 +6,7 @@ public record DeporteCanchaOpcionView(
 	Long deporteId,
 	String deporteNombre,
 	int duracionTurnoMinutos,
-	BigDecimal precioTurno
+	BigDecimal precioTurno,
+	boolean activoEnCancha
 ) {
 }

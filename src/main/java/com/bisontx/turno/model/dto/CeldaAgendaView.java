@@ -12,6 +12,7 @@ public record CeldaAgendaView(
 	@Nullable LocalTime horaSlot,
 	@Nullable String horaSlotEtiqueta,
 	boolean pasado,
+	boolean enCurso,
 	@Nullable Long turnoId,
 	@Nullable String clienteNombre,
 	@Nullable String deporteNombre,
@@ -21,33 +22,35 @@ public record CeldaAgendaView(
 	boolean finalizado,
 	@Nullable EstadoPago estadoPago,
 	@Nullable BigDecimal saldoPendiente,
+	boolean conIluminacion,
 	boolean esSemanal,
 	boolean esUltimaFechaSerie,
 	@Nullable Integer ordenSerie,
-	@Nullable Integer totalSerie
+	@Nullable Integer totalSerie,
+	int activosSerie
 ) {
 
-	public static CeldaAgendaView libre(LocalTime horaSlot, String etiqueta, boolean pasado) {
+	public static CeldaAgendaView libre(LocalTime horaSlot, String etiqueta, boolean pasado, boolean enCurso) {
 		return new CeldaAgendaView(
-			"LIBRE", 1, horaSlot, etiqueta, pasado,
+			"LIBRE", 1, horaSlot, etiqueta, pasado, enCurso,
 			null, null, null, null, null, null, false, null, null,
-			false, false, null, null
+			false, false, false, null, null, 0
 		);
 	}
 
 	public static CeldaAgendaView fueraHorario(LocalTime horaSlot, String etiqueta) {
 		return new CeldaAgendaView(
-			"FUERA_HORARIO", 1, horaSlot, etiqueta, false,
+			"FUERA_HORARIO", 1, horaSlot, etiqueta, false, false,
 			null, null, null, null, null, null, false, null, null,
-			false, false, null, null
+			false, false, false, null, null, 0
 		);
 	}
 
 	public static CeldaAgendaView cerrado(int totalColumnas) {
 		return new CeldaAgendaView(
-			"CERRADO", Math.max(totalColumnas, 1), null, null, false,
+			"CERRADO", Math.max(totalColumnas, 1), null, null, false, false,
 			null, null, null, null, null, null, false, null, null,
-			false, false, null, null
+			false, false, false, null, null, 0
 		);
 	}
 
@@ -62,16 +65,18 @@ public record CeldaAgendaView(
 		boolean finalizado,
 		EstadoPago estadoPago,
 		BigDecimal saldoPendiente,
+		boolean conIluminacion,
 		boolean esSemanal,
 		boolean esUltimaFechaSerie,
 		@Nullable Integer ordenSerie,
-		@Nullable Integer totalSerie
+		@Nullable Integer totalSerie,
+		int activosSerie
 	) {
 		return new CeldaAgendaView(
-			"OCUPADO", colspan, null, null, finalizado,
+			"OCUPADO", colspan, null, null, finalizado, false,
 			turnoId, clienteNombre, deporteNombre, rangoHorario,
 			estadoTurno, estadoVisualEtiqueta, finalizado, estadoPago, saldoPendiente,
-			esSemanal, esUltimaFechaSerie, ordenSerie, totalSerie
+			conIluminacion, esSemanal, esUltimaFechaSerie, ordenSerie, totalSerie, activosSerie
 		);
 	}
 

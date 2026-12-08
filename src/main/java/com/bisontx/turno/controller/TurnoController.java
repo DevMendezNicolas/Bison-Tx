@@ -6,6 +6,7 @@ import com.bisontx.exception.ReglaNegocioException;
 import com.bisontx.pago.model.entity.MedioPago;
 import com.bisontx.security.CustomUserDetails;
 import com.bisontx.turno.model.dto.AgendaTurnosView;
+import com.bisontx.turno.model.dto.CanchaSelectorView;
 import com.bisontx.turno.model.dto.DeporteCanchaOpcionView;
 import com.bisontx.turno.model.dto.PreviewDisponibilidadView;
 import com.bisontx.turno.model.dto.TurnoCancelarForm;
@@ -79,6 +80,7 @@ public class TurnoController {
 		Model model
 	) {
 		LocalDate fechaTurno = fecha != null ? fecha : LocalDate.now();
+		CanchaSelectorView canchaActual = turnoService.obtenerResumenCancha(canchaId);
 		List<DeporteCanchaOpcionView> deportes = turnoService.listarDeportesHabilitadosCancha(canchaId);
 		List<AliasPagoView> aliasActivos = listarAliasActivos();
 		Long deporteDefault = deportes.isEmpty() ? null : deportes.getFirst().deporteId();
@@ -96,12 +98,13 @@ public class TurnoController {
 			deporteDefault,
 			1,
 			false,
+			false,
 			4,
 			null,
 			usuario.getRol()
 		);
 
-		cargarAtributosDrawerNuevo(model, form, deportes, aliasActivos, preview, fechaInicioAgenda);
+		cargarAtributosDrawerNuevo(model, canchaActual, form, deportes, aliasActivos, preview, fechaInicioAgenda);
 		return "turno/fragments/turno-drawer-nuevo :: drawerNuevoTurno";
 	}
 
@@ -114,6 +117,7 @@ public class TurnoController {
 		@DateTimeFormat(pattern = "HH:mm") @Nullable LocalTime horaInicio,
 		@RequestParam(name = "deporteId", required = false) @Nullable Long deporteId,
 		@RequestParam(name = "bloquesConsecutivos", defaultValue = "1") int bloquesConsecutivos,
+		@RequestParam(name = "conIluminacion", defaultValue = "false") boolean conIluminacion,
 		@RequestParam(name = "esSemanal", defaultValue = "false") boolean esSemanal,
 		@RequestParam(name = "cantidadSemanas", required = false) @Nullable Integer cantidadSemanas,
 		@RequestParam(name = "excluirTurnoId", required = false) @Nullable Long excluirTurnoId,
@@ -126,6 +130,7 @@ public class TurnoController {
 			horaInicio,
 			deporteId,
 			bloquesConsecutivos,
+			conIluminacion,
 			esSemanal,
 			cantidadSemanas,
 			excluirTurnoId,
@@ -328,12 +333,14 @@ public class TurnoController {
 
 	private void cargarAtributosDrawerNuevo(
 		Model model,
+		@Nullable CanchaSelectorView canchaActual,
 		TurnoReservaForm form,
 		List<DeporteCanchaOpcionView> deportes,
 		List<AliasPagoView> aliasActivos,
 		PreviewDisponibilidadView preview,
 		@Nullable LocalDate fechaInicioAgenda
 	) {
+		model.addAttribute("canchaActual", canchaActual);
 		model.addAttribute("reservaForm", form);
 		model.addAttribute("deportesCancha", deportes);
 		model.addAttribute("aliasActivos", aliasActivos);

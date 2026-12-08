@@ -69,6 +69,9 @@ public class Turno extends EntidadAuditable {
 	@Column(name = "duracion_minutos", nullable = false)
 	private int duracionMinutos;
 
+	@Column(name = "con_iluminacion", nullable = false)
+	private boolean conIluminacion = false;
+
 	@Enumerated(EnumType.STRING)
 	@JdbcTypeCode(SqlTypes.VARCHAR)
 	@Column(name = "estado", nullable = false, length = 20)
@@ -81,6 +84,9 @@ public class Turno extends EntidadAuditable {
 
 	@Column(name = "precio_lista", nullable = false, precision = 10, scale = 2)
 	private BigDecimal precioLista;
+
+	@Column(name = "monto_iluminacion", nullable = false, precision = 10, scale = 2)
+	private BigDecimal montoIluminacion = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
 
 	@Column(name = "descuento_aplicado", nullable = false, precision = 10, scale = 2)
 	private BigDecimal descuentoAplicado = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
@@ -129,7 +135,9 @@ public class Turno extends EntidadAuditable {
 		LocalDateTime fin,
 		int bloquesConsecutivos,
 		int duracionMinutos,
+		boolean conIluminacion,
 		BigDecimal precioLista,
+		BigDecimal montoIluminacion,
 		boolean esSemanal,
 		@Nullable String serieId,
 		@Nullable Integer ordenSerie,
@@ -144,8 +152,12 @@ public class Turno extends EntidadAuditable {
 		this.fin = fin;
 		this.bloquesConsecutivos = bloquesConsecutivos;
 		this.duracionMinutos = duracionMinutos;
+		this.conIluminacion = conIluminacion;
 		this.estado = EstadoTurno.RESERVADO;
 		this.precioLista = normalizarMonto(precioLista);
+		this.montoIluminacion = conIluminacion
+			? normalizarMonto(montoIluminacion)
+			: BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
 		this.descuentoAplicado = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
 		this.precioFinal = this.precioLista;
 		this.montoPagado = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
@@ -173,6 +185,18 @@ public class Turno extends EntidadAuditable {
 		if (this.estado == EstadoTurno.RESERVADO && this.montoPagado.compareTo(BigDecimal.ZERO) > 0) {
 			this.estado = EstadoTurno.CONFIRMADO;
 		}
+	}
+
+	public void actualizarTarifa(
+		BigDecimal nuevoPrecioLista,
+		boolean conIluminacion,
+		BigDecimal nuevoMontoIluminacion
+	) {
+		this.conIluminacion = conIluminacion;
+		this.montoIluminacion = conIluminacion
+			? normalizarMonto(nuevoMontoIluminacion)
+			: BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+		actualizarPrecioLista(nuevoPrecioLista);
 	}
 
 	public void actualizarPrecioLista(BigDecimal nuevoPrecioLista) {
@@ -285,6 +309,14 @@ public class Turno extends EntidadAuditable {
 
 	public void setDuracionMinutos(int duracionMinutos) {
 		this.duracionMinutos = duracionMinutos;
+	}
+
+	public boolean isConIluminacion() {
+		return conIluminacion;
+	}
+
+	public BigDecimal getMontoIluminacion() {
+		return montoIluminacion;
 	}
 
 	public EstadoTurno getEstado() {

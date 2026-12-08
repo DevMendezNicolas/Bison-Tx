@@ -22,8 +22,11 @@ public record TurnoReprogramarForm(
 	Long deporteId,
 
 	@Min(value = 1, message = "Mínimo 1 bloque")
-	@Max(value = 4, message = "Máximo 4 bloques")
+	@Max(value = 3, message = "Máximo 3 bloques")
 	int bloquesConsecutivos,
+
+	@Nullable
+	Boolean conIluminacion,
 
 	@Nullable
 	Boolean aplicarAFuturosSerie,
@@ -34,7 +37,12 @@ public record TurnoReprogramarForm(
 ) {
 
 	public TurnoReprogramarForm {
+		conIluminacion = Boolean.TRUE.equals(conIluminacion);
 		aplicarAFuturosSerie = Boolean.TRUE.equals(aplicarAFuturosSerie);
+	}
+
+	public boolean conIluminacionActiva() {
+		return Boolean.TRUE.equals(conIluminacion);
 	}
 
 	public boolean aplicarAFuturosActivo() {

@@ -1,6 +1,7 @@
 package com.bisontx.turno.service;
 
 import com.bisontx.turno.model.dto.AgendaTurnosView;
+import com.bisontx.turno.model.dto.CanchaSelectorView;
 import com.bisontx.turno.model.dto.DeporteCanchaOpcionView;
 import com.bisontx.turno.model.dto.PreviewDisponibilidadView;
 import com.bisontx.turno.model.dto.TurnoCancelarForm;
@@ -21,12 +22,16 @@ public interface TurnoService {
 
 	List<DeporteCanchaOpcionView> listarDeportesHabilitadosCancha(Long canchaId);
 
+	@Nullable
+	CanchaSelectorView obtenerResumenCancha(Long canchaId);
+
 	PreviewDisponibilidadView previsualizarDisponibilidad(
 		Long canchaId,
 		@Nullable LocalDate fechaOperativa,
 		@Nullable LocalTime horaInicio,
 		@Nullable Long deporteId,
 		int bloquesConsecutivos,
+		boolean conIluminacion,
 		boolean esSemanal,
 		@Nullable Integer cantidadSemanas,
 		@Nullable Long excluirTurnoId,

@@ -156,9 +156,12 @@ public class PagoServiceImpl implements PagoService {
 			return alias;
 		}
 		if (aliasPagoId != null && medioPago == MedioPago.QR) {
-			return aliasPagoRepository.findById(aliasPagoId)
-				.filter(AliasPago::isActivo)
-				.orElse(null);
+			AliasPago alias = aliasPagoRepository.findById(aliasPagoId)
+				.orElseThrow(() -> new ReglaNegocioException("El alias de cobro seleccionado para QR no existe."));
+			if (!alias.isActivo()) {
+				throw new ReglaNegocioException("El alias seleccionado para QR está inactivo.");
+			}
+			return alias;
 		}
 		return null;
 	}

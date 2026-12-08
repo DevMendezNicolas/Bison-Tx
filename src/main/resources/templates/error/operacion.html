@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/base}">
+<head>
+    <title th:text="${errorTitulo != null} ? ${errorTitulo} : 'Aviso operativo'">Aviso operativo</title>
+</head>
+<body>
+<section layout:fragment="contenido" class="mx-auto max-w-2xl py-6">
+    <div class="superficie-card estado-borde-error space-y-5 rounded-xl p-6 sm:p-8">
+        <div class="flex items-start gap-3">
+            <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-coral/40 bg-pizarra text-coral">
+                <i data-lucide="alert-triangle" class="h-5 w-5"></i>
+            </div>
+            <div>
+                <h1 class="text-xl font-bold text-white sm:text-2xl"
+                    th:text="${errorTitulo != null} ? ${errorTitulo} : 'No pudimos procesar la operación'">
+                    No pudimos procesar la operación
+                </h1>
+                <p class="mt-1.5 text-sm leading-relaxed text-niebla"
+                   th:text="${errorMensaje != null} ? ${errorMensaje} : 'Ocurrió un error inesperado al procesar la solicitud.'">
+                    Detalle del error.
+                </p>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 border-t border-niebla/15 pt-4">
+            <a th:href="@{/turnos}"
+               class="bg-cta-coral inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold shadow-sm">
+                <i data-lucide="calendar-clock" class="h-4 w-4"></i>
+                <span>Ir a Turnos</span>
+            </a>
+            <a th:href="@{/canchas}"
+               class="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-niebla/25 bg-pizarra px-4 py-2.5 text-sm font-semibold text-white transition hover:border-coral">
+                <i data-lucide="map-pinned" class="h-4 w-4 text-niebla"></i>
+                <span>Ir a Canchas</span>
+            </a>
+            <a th:href="@{/inicio}"
+               class="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-niebla/25 bg-pizarra px-4 py-2.5 text-sm font-medium text-niebla transition hover:border-niebla/50 hover:text-white">
+                <span>Volver al Inicio</span>
+            </a>
+        </div>
+    </div>
+</section>
+</body>
+</html>

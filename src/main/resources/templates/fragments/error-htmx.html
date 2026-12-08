@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="alertaError" class="space-y-4">
+    <div class="flex items-start justify-between gap-3 border-b border-niebla/15 pb-4">
+        <div>
+            <h2 class="text-lg font-bold text-white" th:text="${errorTitulo != null} ? ${errorTitulo} : 'No se pudo completar la consulta'">
+                No se pudo completar la consulta
+            </h2>
+            <p class="mt-0.5 text-sm text-niebla/85">Revisá el detalle e intentá nuevamente.</p>
+        </div>
+        <button type="button"
+                onclick="if (typeof cerrarDrawerTurno === 'function') { cerrarDrawerTurno(); }"
+                aria-label="Cerrar panel"
+                class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-niebla transition hover:bg-pizarra hover:text-white">
+            <i data-lucide="x" class="h-5 w-5"></i>
+        </button>
+    </div>
+
+    <div role="alert"
+         class="estado-borde-error rounded-lg border border-coral/40 bg-pizarra p-4 text-sm text-niebla">
+        <p class="font-semibold text-coral">• Operación rechazada</p>
+        <p class="mt-1.5 leading-relaxed text-white"
+           th:text="${errorMensaje != null} ? ${errorMensaje} : 'Ocurrió un error inesperado al procesar la solicitud.'">
+            Mensaje de error.
+        </p>
+    </div>
+
+    <div class="flex justify-end pt-2">
+        <button type="button"
+                onclick="if (typeof cerrarDrawerTurno === 'function') { cerrarDrawerTurno(); } else { window.location.reload(); }"
+                class="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-niebla/25 bg-pizarra px-4 py-2 text-sm font-semibold text-white transition hover:border-coral">
+            Cerrar y recargar
+        </button>
+    </div>
+</div>
+</body>
+</html>
