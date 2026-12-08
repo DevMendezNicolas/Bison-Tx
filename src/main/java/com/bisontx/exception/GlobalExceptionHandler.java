@@ -1,5 +1,7 @@
 package com.bisontx.exception;
 
+import com.bisontx.complejo.model.dto.ComplejoMarcaView;
+import com.bisontx.complejo.service.ComplejoService;
 import com.bisontx.security.CustomUserDetails;
 import jakarta.persistence.OptimisticLockException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -12,15 +14,42 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.ModelAndView;
 
 @ControllerAdvice
 public class GlobalExceptionHandler {
 
+	private final ComplejoService complejoService;
+
+	public GlobalExceptionHandler(ComplejoService complejoService) {
+		this.complejoService = complejoService;
+	}
+
 	@ModelAttribute("usuarioActual")
 	@Nullable
 	public CustomUserDetails usuarioActual(@AuthenticationPrincipal @Nullable CustomUserDetails usuarioActual) {
 		return usuarioActual;
+	}
+
+	@ModelAttribute("complejoMarca")
+	public ComplejoMarcaView complejoMarca() {
+		return complejoService.obtenerMarcaPublica();
+	}
+
+	@ExceptionHandler(MaxUploadSizeExceededException.class)
+	public ModelAndView manejarArchivoMuyGrande(
+		MaxUploadSizeExceededException ex,
+		HttpServletRequest request,
+		HttpServletResponse response
+	) {
+		return responderError(
+			request,
+			response,
+			HttpServletResponse.SC_BAD_REQUEST,
+			"Archivo demasiado pesado",
+			"La imagen seleccionada supera el límite máximo permitido de 5 MB."
+		);
 	}
 
 	@ExceptionHandler(ReglaNegocioException.class)
