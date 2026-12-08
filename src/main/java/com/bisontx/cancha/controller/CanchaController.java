@@ -1,5 +1,6 @@
 package com.bisontx.cancha.controller;
 
+import com.bisontx.cancha.model.dto.CanchaDeporteFormItem;
 import com.bisontx.cancha.model.dto.CanchaFiltro;
 import com.bisontx.cancha.model.dto.CanchaForm;
 import com.bisontx.cancha.model.dto.CanchaResumenView;
@@ -7,6 +8,9 @@ import com.bisontx.cancha.model.entity.TipoSuperficie;
 import com.bisontx.cancha.service.CanchaService;
 import com.bisontx.exception.ReglaNegocioException;
 import jakarta.validation.Valid;
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.stream.IntStream;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -30,6 +34,9 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class CanchaController {
 
 	private static final int MAX_PAGE_SIZE = 50;
+	private static final List<Integer> DURACIONES_VALIDAS = IntStream.iterate(15, m -> m <= 360, m -> m + 15)
+		.boxed()
+		.toList();
 
 	private final CanchaService canchaService;
 
@@ -101,6 +108,7 @@ public class CanchaController {
 		Model model
 	) {
 		boolean esEdicion = form.getId() != null;
+		validarDeportesFormulario(form, bindingResult);
 
 		if (bindingResult.hasErrors()) {
 			canchaService.completarDatosFormulario(form);
@@ -148,10 +156,46 @@ public class CanchaController {
 		return "redirect:/canchas";
 	}
 
+	private void validarDeportesFormulario(CanchaForm form, BindingResult bindingResult) {
+		List<CanchaDeporteFormItem> deportes = form.getDeportes();
+		int habilitados = 0;
+		for (int i = 0; i < deportes.size(); i++) {
+			CanchaDeporteFormItem item = deportes.get(i);
+			if (item == null || !item.isHabilitado()) {
+				continue;
+			}
+			habilitados++;
+			Integer duracion = item.getDuracionTurnoMinutos();
+			if (duracion == null || duracion < 15 || duracion > 360 || duracion % 15 != 0) {
+				bindingResult.rejectValue(
+					"deportes[" + i + "].duracionTurnoMinutos",
+					"duracion.invalida",
+					"Seleccioná una duración múltiplo de 15 min (entre 15 y 360)."
+				);
+			}
+			BigDecimal precio = item.getPrecioTurno();
+			if (precio == null || precio.compareTo(BigDecimal.ZERO) < 0) {
+				bindingResult.rejectValue(
+					"deportes[" + i + "].precioTurno",
+					"precio.invalido",
+					"Ingresá un precio por turno mayor o igual a $0,00."
+				);
+			}
+		}
+		if (habilitados == 0) {
+			bindingResult.rejectValue(
+				"deportes",
+				"deportes.vacio",
+				"Debés habilitar al menos un deporte para la cancha."
+			);
+		}
+	}
+
 	private void cargarModeloFormulario(Model model, boolean esEdicion) {
 		model.addAttribute("rutaActiva", "canchas");
 		model.addAttribute("esEdicion", esEdicion);
 		model.addAttribute("tiposSuperficie", TipoSuperficie.values());
+		model.addAttribute("duracionesValidas", DURACIONES_VALIDAS);
 	}
 
 }

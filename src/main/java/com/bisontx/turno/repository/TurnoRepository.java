@@ -2,6 +2,7 @@ package com.bisontx.turno.repository;
 
 import com.bisontx.turno.model.entity.EstadoTurno;
 import com.bisontx.turno.model.entity.Turno;
+import jakarta.persistence.LockModeType;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Collection;
@@ -10,6 +11,7 @@ import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -42,6 +44,32 @@ public interface TurnoRepository extends JpaRepository<Turno, Long> {
 		WHERE t.id = :id
 		""")
 	Optional<Turno> findByIdConDetalle(@Param("id") Long id);
+
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("""
+		SELECT t
+		FROM Turno t
+		JOIN FETCH t.cliente cl
+		JOIN FETCH t.deporte d
+		JOIN FETCH t.cancha c
+		WHERE t.id = :id
+		""")
+	Optional<Turno> findByIdForUpdateConDetalle(@Param("id") Long id);
+
+	@Query("""
+		SELECT t
+		FROM Turno t
+		JOIN FETCH t.deporte d
+		WHERE t.cancha.id = :canchaId
+		  AND t.estado <> :estadoExcluido
+		  AND t.fin > :ahora
+		ORDER BY t.inicio ASC
+		""")
+	List<Turno> findVigentesOFuturosPorCancha(
+		@Param("canchaId") Long canchaId,
+		@Param("ahora") LocalDateTime ahora,
+		@Param("estadoExcluido") EstadoTurno estadoExcluido
+	);
 
 	@Query("""
 		SELECT t
@@ -82,13 +110,13 @@ public interface TurnoRepository extends JpaRepository<Turno, Long> {
 	);
 
 	@Query("""
-		SELECT t.serieId, MAX(t.ordenSerie)
+		SELECT t.serieId, MAX(t.ordenSerie), COUNT(t)
 		FROM Turno t
 		WHERE t.serieId IN :serieIds
 		  AND t.estado <> :estadoExcluido
 		GROUP BY t.serieId
 		""")
-	List<Object[]> findMaxOrdenActivoPorSeries(
+	List<Object[]> findResumenActivoPorSeries(
 		@Param("serieIds") Collection<String> serieIds,
 		@Param("estadoExcluido") EstadoTurno estadoExcluido
 	);

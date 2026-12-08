@@ -2,9 +2,12 @@ package com.bisontx.cancha.model.dto;
 
 import com.bisontx.cancha.model.entity.ModoHorarioCancha;
 import com.bisontx.cancha.model.entity.TipoSuperficie;
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -27,6 +30,10 @@ public class CanchaForm {
 	private boolean techada = false;
 
 	private boolean iluminacion = false;
+
+	@Nullable
+	@DecimalMin(value = "0.00", message = "El costo de iluminación no puede ser negativo")
+	private BigDecimal costoIluminacion = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
 
 	@Nullable
 	@Size(max = 2000, message = "Las observaciones no pueden superar los 2000 caracteres")
@@ -95,6 +102,15 @@ public class CanchaForm {
 
 	public void setIluminacion(boolean iluminacion) {
 		this.iluminacion = iluminacion;
+	}
+
+	@Nullable
+	public BigDecimal getCostoIluminacion() {
+		return costoIluminacion;
+	}
+
+	public void setCostoIluminacion(@Nullable BigDecimal costoIluminacion) {
+		this.costoIluminacion = costoIluminacion;
 	}
 
 	@Nullable
