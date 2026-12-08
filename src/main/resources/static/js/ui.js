@@ -213,4 +213,118 @@
             abrirDrawer(drawerPanel);
         }
     });
+
+    const LIMITE_IMAGEN_BYTES = 5 * 1024 * 1024;
+    const EXTENSIONES_PERMITIDAS = ['.jpg', '.jpeg', '.jfif', '.png', '.webp'];
+    const TIPOS_MIME_PERMITIDOS = new Set(['image/jpeg', 'image/jpg', 'image/pjpeg', 'image/png', 'image/webp']);
+
+    const resolverSelector = (elemento) => (elemento ? document.querySelector(elemento) : null);
+
+    const revocarBlobAnterior = (previewEl) => {
+        if (previewEl?.dataset?.blobUrl) {
+            URL.revokeObjectURL(previewEl.dataset.blobUrl);
+            delete previewEl.dataset.blobUrl;
+        }
+    };
+
+    const mostrarEstadoImagen = (previewEl, placeholderEl, src) => {
+        if (!previewEl) {
+            return;
+        }
+        if (src) {
+            previewEl.src = src;
+            previewEl.classList.remove('hidden');
+            placeholderEl?.classList.add('hidden');
+        } else {
+            previewEl.removeAttribute('src');
+            previewEl.classList.add('hidden');
+            placeholderEl?.classList.remove('hidden');
+        }
+    };
+
+    const esArchivoImagenValido = (file) => {
+        const nombre = (file.name || '').toLowerCase();
+        const extValida = EXTENSIONES_PERMITIDAS.some((ext) => nombre.endsWith(ext));
+        const mimeValido = !file.type || TIPOS_MIME_PERMITIDOS.has(file.type.toLowerCase());
+        return extValida && mimeValido;
+    };
+
+    document.addEventListener('change', (evt) => {
+        const fileInput = evt.target?.closest?.('[data-image-upload]');
+        if (fileInput) {
+            const previewEl = resolverSelector(fileInput.dataset.imagePreview);
+            const errorEl = resolverSelector(fileInput.dataset.imageError);
+            const removeEl = resolverSelector(fileInput.dataset.imageRemoveTarget);
+            const placeholderEl = resolverSelector(fileInput.dataset.imagePlaceholder);
+            const defaultSrc = fileInput.dataset.imageDefault || '';
+            const initialSrc = previewEl?.dataset?.initialSrc || '';
+
+            const file = fileInput.files?.[0];
+            if (!file) {
+                return;
+            }
+
+            if (!esArchivoImagenValido(file)) {
+                if (errorEl) {
+                    errorEl.textContent = 'Formato no válido. Solo se permiten imágenes JPG, JPEG, PNG o WEBP.';
+                    errorEl.classList.remove('hidden');
+                }
+                fileInput.value = '';
+                revocarBlobAnterior(previewEl);
+                mostrarEstadoImagen(previewEl, placeholderEl, initialSrc || defaultSrc);
+                return;
+            }
+
+            if (file.size > LIMITE_IMAGEN_BYTES) {
+                if (errorEl) {
+                    errorEl.textContent = 'La imagen supera el tamaño máximo permitido de 5 MB.';
+                    errorEl.classList.remove('hidden');
+                }
+                fileInput.value = '';
+                revocarBlobAnterior(previewEl);
+                mostrarEstadoImagen(previewEl, placeholderEl, initialSrc || defaultSrc);
+                return;
+            }
+
+            if (errorEl) {
+                errorEl.textContent = '';
+                errorEl.classList.add('hidden');
+            }
+            if (removeEl) {
+                removeEl.checked = false;
+            }
+            revocarBlobAnterior(previewEl);
+            const blobUrl = URL.createObjectURL(file);
+            if (previewEl) {
+                previewEl.dataset.blobUrl = blobUrl;
+            }
+            mostrarEstadoImagen(previewEl, placeholderEl, blobUrl);
+            return;
+        }
+
+        const removeCheckbox = evt.target?.closest?.('[data-image-remove]');
+        if (removeCheckbox) {
+            const fileInputTarget = resolverSelector(removeCheckbox.dataset.imageInput);
+            const previewEl = resolverSelector(removeCheckbox.dataset.imagePreview);
+            const errorEl = resolverSelector(removeCheckbox.dataset.imageError);
+            const placeholderEl = resolverSelector(removeCheckbox.dataset.imagePlaceholder);
+            const defaultSrc = removeCheckbox.dataset.imageDefault || '';
+            const initialSrc = previewEl?.dataset?.initialSrc || '';
+
+            if (errorEl) {
+                errorEl.textContent = '';
+                errorEl.classList.add('hidden');
+            }
+
+            if (removeCheckbox.checked) {
+                if (fileInputTarget) {
+                    fileInputTarget.value = '';
+                }
+                revocarBlobAnterior(previewEl);
+                mostrarEstadoImagen(previewEl, placeholderEl, defaultSrc);
+            } else if (!fileInputTarget?.files?.length) {
+                mostrarEstadoImagen(previewEl, placeholderEl, initialSrc || defaultSrc);
+            }
+        }
+    });
 })();

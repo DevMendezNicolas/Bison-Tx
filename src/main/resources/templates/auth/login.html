@@ -22,12 +22,19 @@
             <!-- Encabezado compacto con marca -->
             <div class="login-stagger flex items-center justify-between">
                 <div class="flex items-center gap-3">
-                    <span class="flex h-10 w-10 items-center justify-center rounded-lg border border-coral/40 bg-abismo text-base font-bold text-coral">
+                    <img th:if="${complejoMarca != null and !#strings.isEmpty(complejoMarca.logoRuta)}"
+                         th:src="@{${complejoMarca.logoRuta}}"
+                         th:alt="${complejoMarca.nombre}"
+                         onerror="this.classList.add('hidden'); this.nextElementSibling?.classList.remove('hidden');"
+                         class="h-10 w-10 shrink-0 rounded-lg border border-coral/40 bg-abismo object-cover">
+                    <span th:classappend="${complejoMarca != null and !#strings.isEmpty(complejoMarca.logoRuta)} ? 'hidden' : ''"
+                          class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-coral/40 bg-abismo text-base font-bold text-coral">
                         B
                     </span>
                     <div>
                         <p class="text-lg font-bold tracking-tight text-white">Bison-<span class="text-coral">tx</span></p>
-                        <p class="text-[13px] font-semibold text-niebla/85">Complejo Deportivo</p>
+                        <p class="text-[13px] font-semibold text-niebla/85"
+                           th:text="${complejoMarca != null and !#strings.isEmpty(complejoMarca.nombre)} ? ${complejoMarca.nombre} : 'Complejo Deportivo'">Complejo Deportivo</p>
                     </div>
                 </div>
                 <span class="text-[13px] font-medium text-estadoOk lg:hidden">• Acceso Interno</span>
