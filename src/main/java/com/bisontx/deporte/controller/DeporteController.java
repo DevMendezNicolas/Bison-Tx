@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
@@ -69,6 +70,7 @@ public class DeporteController {
 	public String guardar(
 		@Valid @ModelAttribute("deporteForm") DeporteForm form,
 		BindingResult bindingResult,
+		@RequestParam(name = "archivoImagen", required = false) @Nullable MultipartFile archivoImagen,
 		RedirectAttributes redirectAttributes,
 		Model model
 	) {
@@ -80,7 +82,7 @@ public class DeporteController {
 		}
 
 		try {
-			deporteService.guardar(form);
+			deporteService.guardar(form, archivoImagen);
 			redirectAttributes.addFlashAttribute("bannerTipo", "exito");
 			redirectAttributes.addFlashAttribute(
 				"bannerMensaje",

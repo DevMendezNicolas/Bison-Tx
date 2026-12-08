@@ -43,6 +43,8 @@ public class CanchaForm {
 	@Size(max = 255, message = "La ruta de la imagen no puede superar los 255 caracteres")
 	private String imagenRuta;
 
+	private boolean quitarImagen = false;
+
 	@Nullable
 	@NotNull(message = "Seleccioná el modo de horario")
 	private ModoHorarioCancha modoHorario = ModoHorarioCancha.GENERAL;
@@ -129,6 +131,14 @@ public class CanchaForm {
 
 	public void setImagenRuta(@Nullable String imagenRuta) {
 		this.imagenRuta = imagenRuta;
+	}
+
+	public boolean isQuitarImagen() {
+		return quitarImagen;
+	}
+
+	public void setQuitarImagen(boolean quitarImagen) {
+		this.quitarImagen = quitarImagen;
 	}
 
 	@Nullable

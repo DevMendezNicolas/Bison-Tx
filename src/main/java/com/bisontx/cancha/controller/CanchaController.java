@@ -27,6 +27,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
@@ -104,6 +105,7 @@ public class CanchaController {
 	public String guardarCancha(
 		@Valid @ModelAttribute("canchaForm") CanchaForm form,
 		BindingResult bindingResult,
+		@RequestParam(name = "archivoImagen", required = false) @Nullable MultipartFile archivoImagen,
 		RedirectAttributes redirectAttributes,
 		Model model
 	) {
@@ -119,7 +121,7 @@ public class CanchaController {
 		}
 
 		try {
-			canchaService.guardar(form);
+			canchaService.guardar(form, archivoImagen);
 			redirectAttributes.addFlashAttribute("bannerTipo", "exito");
 			redirectAttributes.addFlashAttribute(
 				"bannerMensaje",

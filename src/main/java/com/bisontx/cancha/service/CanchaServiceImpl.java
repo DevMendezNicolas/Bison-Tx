@@ -15,6 +15,8 @@ import com.bisontx.cancha.model.entity.TipoSuperficie;
 import com.bisontx.cancha.repository.CanchaDeporteRepository;
 import com.bisontx.cancha.repository.CanchaRepository;
 import com.bisontx.cancha.repository.HorarioCanchaRepository;
+import com.bisontx.common.service.AlmacenamientoImagenService;
+import com.bisontx.common.service.CategoriaImagen;
 import com.bisontx.deporte.model.entity.Deporte;
 import com.bisontx.deporte.repository.DeporteRepository;
 import com.bisontx.exception.ReglaNegocioException;
@@ -43,6 +45,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 @Service
 public class CanchaServiceImpl implements CanchaService {
@@ -60,19 +63,22 @@ public class CanchaServiceImpl implements CanchaService {
 	private final HorarioCanchaRepository horarioCanchaRepository;
 	private final DeporteRepository deporteRepository;
 	private final TurnoRepository turnoRepository;
+	private final AlmacenamientoImagenService almacenamientoImagenService;
 
 	public CanchaServiceImpl(
 		CanchaRepository canchaRepository,
 		CanchaDeporteRepository canchaDeporteRepository,
 		HorarioCanchaRepository horarioCanchaRepository,
 		DeporteRepository deporteRepository,
-		TurnoRepository turnoRepository
+		TurnoRepository turnoRepository,
+		AlmacenamientoImagenService almacenamientoImagenService
 	) {
 		this.canchaRepository = canchaRepository;
 		this.canchaDeporteRepository = canchaDeporteRepository;
 		this.horarioCanchaRepository = horarioCanchaRepository;
 		this.deporteRepository = deporteRepository;
 		this.turnoRepository = turnoRepository;
+		this.almacenamientoImagenService = almacenamientoImagenService;
 	}
 
 	@Override
@@ -263,7 +269,7 @@ public class CanchaServiceImpl implements CanchaService {
 
 	@Override
 	@Transactional
-	public Long guardar(CanchaForm form) {
+	public Long guardar(CanchaForm form, @Nullable MultipartFile archivoImagen) {
 		String nombreNormalizado = form.getNombre().trim();
 		if (nombreNormalizado.isEmpty()) {
 			throw new ReglaNegocioException("El nombre de la cancha es obligatorio.");
@@ -275,6 +281,11 @@ public class CanchaServiceImpl implements CanchaService {
 		ModoHorarioCancha modoHorario = form.getModoHorario();
 		if (modoHorario == null) {
 			throw new ReglaNegocioException("Seleccioná el modo de horario de la cancha.");
+		}
+
+		boolean hayArchivoNuevo = archivoImagen != null && !archivoImagen.isEmpty();
+		if (hayArchivoNuevo) {
+			almacenamientoImagenService.validarImagen(archivoImagen);
 		}
 
 		Long canchaId = form.getId();
@@ -303,6 +314,7 @@ public class CanchaServiceImpl implements CanchaService {
 
 		Cancha cancha;
 		List<Turno> turnosVigentes = List.of();
+		String imagenAnterior = null;
 		if (canchaId == null) {
 			cancha = new Cancha(
 				nombreNormalizado,
@@ -311,7 +323,7 @@ public class CanchaServiceImpl implements CanchaService {
 				form.isIluminacion(),
 				costoIluminacionNormalizado,
 				normalizarTextoOpcional(form.getObservaciones()),
-				normalizarTextoOpcional(form.getImagenRuta())
+				null
 			);
 		} else {
 			cancha = canchaRepository.findByIdForUpdate(canchaId)
@@ -321,19 +333,38 @@ public class CanchaServiceImpl implements CanchaService {
 				LocalDateTime.now(),
 				EstadoTurno.CANCELADO
 			);
+			imagenAnterior = cancha.getImagenRuta();
 			cancha.setNombre(nombreNormalizado);
 			cancha.setTipoSuperficie(tipoSuperficie);
 			cancha.setTechada(form.isTechada());
 			cancha.setIluminacion(form.isIluminacion());
 			cancha.setCostoIluminacion(costoIluminacionNormalizado);
 			cancha.setObservaciones(normalizarTextoOpcional(form.getObservaciones()));
-			cancha.setImagenRuta(normalizarTextoOpcional(form.getImagenRuta()));
 		}
 
 		aplicarDeportes(cancha, form.getDeportes(), turnosVigentes);
 		aplicarHorarios(cancha, horariosObjetivo, turnosVigentes);
 
-		Cancha guardada = canchaRepository.save(cancha);
+		String imagenNueva = imagenAnterior;
+		String rutaRecienGuardada = null;
+		Cancha guardada;
+		try {
+			if (hayArchivoNuevo && archivoImagen != null) {
+				rutaRecienGuardada = almacenamientoImagenService.guardarImagen(archivoImagen, CategoriaImagen.CANCHAS);
+				imagenNueva = rutaRecienGuardada;
+			} else if (canchaId != null && form.isQuitarImagen()) {
+				imagenNueva = null;
+			}
+			cancha.setImagenRuta(imagenNueva);
+			guardada = canchaRepository.save(cancha);
+		} catch (RuntimeException ex) {
+			almacenamientoImagenService.eliminarSiEsLocal(rutaRecienGuardada);
+			throw ex;
+		}
+
+		if (imagenAnterior != null && !imagenAnterior.equals(imagenNueva)) {
+			almacenamientoImagenService.eliminarSiEsLocal(imagenAnterior);
+		}
 		return guardada.getId();
 	}
 

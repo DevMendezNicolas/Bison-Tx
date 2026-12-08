@@ -1,5 +1,7 @@
 package com.bisontx.deporte.service;
 
+import com.bisontx.common.service.AlmacenamientoImagenService;
+import com.bisontx.common.service.CategoriaImagen;
 import com.bisontx.deporte.model.dto.DeporteForm;
 import com.bisontx.deporte.model.dto.DeporteSugeridoView;
 import com.bisontx.deporte.model.dto.DeporteView;
@@ -22,6 +24,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 @Service
 public class DeporteServiceImpl implements DeporteService {
@@ -44,10 +47,16 @@ public class DeporteServiceImpl implements DeporteService {
 
 	private final DeporteRepository deporteRepository;
 	private final AuditorAware<String> auditorAware;
+	private final AlmacenamientoImagenService almacenamientoImagenService;
 
-	public DeporteServiceImpl(DeporteRepository deporteRepository, AuditorAware<String> auditorAware) {
+	public DeporteServiceImpl(
+		DeporteRepository deporteRepository,
+		AuditorAware<String> auditorAware,
+		AlmacenamientoImagenService almacenamientoImagenService
+	) {
 		this.deporteRepository = deporteRepository;
 		this.auditorAware = auditorAware;
+		this.almacenamientoImagenService = almacenamientoImagenService;
 	}
 
 	@Override
@@ -136,23 +145,37 @@ public class DeporteServiceImpl implements DeporteService {
 			deporte.getId(),
 			deporte.getNombre(),
 			deporte.getDescripcion(),
-			deporte.getImagenRuta()
+			deporte.getImagenRuta(),
+			false
 		);
 	}
 
 	@Override
 	@Transactional
-	public void guardar(DeporteForm form) {
+	public void guardar(DeporteForm form, @Nullable MultipartFile archivoImagen) {
 		String nombreNormalizado = form.nombre().trim();
 		String descripcionNormalizada = normalizarTextoOpcional(form.descripcion());
-		String imagenRutaNormalizada = normalizarTextoOpcional(form.imagenRuta());
+
+		boolean hayArchivoNuevo = archivoImagen != null && !archivoImagen.isEmpty();
+		if (hayArchivoNuevo) {
+			almacenamientoImagenService.validarImagen(archivoImagen);
+		}
 
 		if (form.id() == null) {
 			if (deporteRepository.existsByNombreIgnoreCase(nombreNormalizado)) {
 				throw new ReglaNegocioException("Ya existe un deporte registrado con ese nombre.");
 			}
-			Deporte nuevo = new Deporte(nombreNormalizado, descripcionNormalizada, imagenRutaNormalizada);
-			deporteRepository.save(nuevo);
+			String imagenRuta = null;
+			try {
+				if (hayArchivoNuevo && archivoImagen != null) {
+					imagenRuta = almacenamientoImagenService.guardarImagen(archivoImagen, CategoriaImagen.DEPORTES);
+				}
+				Deporte nuevo = new Deporte(nombreNormalizado, descripcionNormalizada, imagenRuta);
+				deporteRepository.save(nuevo);
+			} catch (RuntimeException ex) {
+				almacenamientoImagenService.eliminarSiEsLocal(imagenRuta);
+				throw ex;
+			}
 			return;
 		}
 
@@ -162,10 +185,29 @@ public class DeporteServiceImpl implements DeporteService {
 			throw new ReglaNegocioException("Ya existe otro deporte registrado con ese nombre.");
 		}
 
-		existente.setNombre(nombreNormalizado);
-		existente.setDescripcion(descripcionNormalizada);
-		existente.setImagenRuta(imagenRutaNormalizada);
-		deporteRepository.save(existente);
+		String imagenAnterior = existente.getImagenRuta();
+		String imagenNueva = imagenAnterior;
+		String rutaRecienGuardada = null;
+		try {
+			if (hayArchivoNuevo && archivoImagen != null) {
+				rutaRecienGuardada = almacenamientoImagenService.guardarImagen(archivoImagen, CategoriaImagen.DEPORTES);
+				imagenNueva = rutaRecienGuardada;
+			} else if (form.quitarImagenActiva()) {
+				imagenNueva = null;
+			}
+
+			existente.setNombre(nombreNormalizado);
+			existente.setDescripcion(descripcionNormalizada);
+			existente.setImagenRuta(imagenNueva);
+			deporteRepository.save(existente);
+		} catch (RuntimeException ex) {
+			almacenamientoImagenService.eliminarSiEsLocal(rutaRecienGuardada);
+			throw ex;
+		}
+
+		if (imagenAnterior != null && !imagenAnterior.equals(imagenNueva)) {
+			almacenamientoImagenService.eliminarSiEsLocal(imagenAnterior);
+		}
 	}
 
 	@Override
